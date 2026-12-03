@@ -3,19 +3,29 @@ package main
 import (
 	_ "embed"
 	"encoding/json"
+	"flag"
+	"fmt"
 	"log"
 	"net"
 	"net/http"
+	"strconv"
 	"time"
 )
 
 //go:embed dashboard.html
 var dashboard []byte
 
-const address = "127.0.0.1:7070"
+const defaultPort = 7070
 const version = "0.0.1-alpha"
 
-func handler() http.Handler {
+func localAddress(port int) (string, error) {
+	if port < 1 || port > 65535 {
+		return "", fmt.Errorf("port must be between 1 and 65535")
+	}
+	return net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), nil
+}
+
+func handler(address string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
@@ -47,12 +57,21 @@ func handler() http.Handler {
 }
 
 func main() {
-	listener, err := net.Listen("tcp4", address)
+	port := flag.Int("port", defaultPort, "local HTTP port (IPv4 loopback only)")
+	flag.Parse()
+	if flag.NArg() != 0 {
+		log.Fatal("unexpected positional arguments; use --help")
+	}
+	address, err := localAddress(*port)
 	if err != nil {
 		log.Fatal(err)
 	}
+	listener, err := net.Listen("tcp4", address)
+	if err != nil {
+		log.Fatalf("cannot listen on %s: %v; choose a free local port with --port 7071", address, err)
+	}
 	server := &http.Server{
-		Handler: handler(), ReadHeaderTimeout: 3 * time.Second,
+		Handler: handler(address), ReadHeaderTimeout: 3 * time.Second,
 		ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second,
 		IdleTimeout: 15 * time.Second, MaxHeaderBytes: 8192,
 	}

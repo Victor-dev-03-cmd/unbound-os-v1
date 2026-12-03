@@ -8,6 +8,7 @@ import (
 )
 
 func TestRoutes(t *testing.T) {
+	const address = "127.0.0.1:7070"
 	for _, tc := range []struct {
 		method, path, host string
 		status             int
@@ -22,7 +23,7 @@ func TestRoutes(t *testing.T) {
 		t.Run(tc.method+tc.path+tc.host, func(t *testing.T) {
 			r := httptest.NewRequest(tc.method, "http://"+tc.host+tc.path, nil)
 			w := httptest.NewRecorder()
-			handler().ServeHTTP(w, r)
+			handler(address).ServeHTTP(w, r)
 			if w.Code != tc.status {
 				t.Fatalf("status = %d, want %d", w.Code, tc.status)
 			}
@@ -42,5 +43,30 @@ func TestRoutes(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestLocalAddress(t *testing.T) {
+	for _, port := range []int{-1, 0, 65536} {
+		if _, err := localAddress(port); err == nil {
+			t.Fatalf("accepted invalid port %d", port)
+		}
+	}
+	for port, want := range map[int]string{1: "127.0.0.1:1", 7070: "127.0.0.1:7070", 7071: "127.0.0.1:7071", 65535: "127.0.0.1:65535"} {
+		if got, err := localAddress(port); err != nil || got != want {
+			t.Fatalf("port %d: got %q, %v; want %q", port, got, err, want)
+		}
+	}
+}
+
+func TestAlternatePortHost(t *testing.T) {
+	const address = "127.0.0.1:7071"
+	for host, want := range map[string]int{address: 200, "127.0.0.1:7070": 403, "evil.example:7071": 403} {
+		r := httptest.NewRequest("GET", "http://"+host+"/api/v1/health", nil)
+		w := httptest.NewRecorder()
+		handler(address).ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("host %s: got %d, want %d", host, w.Code, want)
+		}
 	}
 }
