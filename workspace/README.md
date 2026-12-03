@@ -62,3 +62,7 @@ Linux amd64 Go 1.23.2: 19 Workspace tests PASS (0.213s), race PASS (1.170s), vet
 Restart the same Workspace with --enable-projects and the same permanent Base directory. Open /kits or the Language Kits link on /languages. Read-only candidate APT package plans target Ubuntu 24.04 only; no host distribution detection or APT invocation. There are 12 catalog rows, 10 with candidate package sets; HTML/CSS have no package plan. PATH candidates do not verify package installation, versions, libraries or compatibility. For example, the distribution Go may be older than the Workspace build requirement; do not replace a working custom toolchain. A displayed apt-get -s command is a manual simulation, not an installation. Local package indexes and configured repositories affect the result. No network requests, downloads, privileged operations, automatic package install or untrusted code execution in this feature.
 
 Linux Go 1.23.2: 22 Workspace tests pass (0.067s), race pass (1.105s), vet/build pass. Handler routes tested in-process; no actual APT simulation or package installation tested. Owner browser retest pending. Next: distribution/architecture detection, package inventory and dependency plan verification, signed offline distribution and isolated execution. Do not automatically install all kits.
+
+## Lightweight runtime profiles
+
+Language Kits now displays lightweight candidates first and optional compatibility plans. See ../runtime/README.md for manual fixed-fixture probes. No browser execution or automatic installation.

@@ -12,3 +12,7 @@ This execution order supersedes the initial milestone sequence; existing commit 
 8. Professional editor/browser UI, bootable OS, science/AI/electronics/medicine/engineering labs, accessibility, physical 2/4 GiB benchmarks and safeguarded pilot.
 
 See [ADR-006](SOVEREIGN_ECOSYSTEM.md) for prerequisites, limitations and acceptance gates. No additional implementation is claimed by this roadmap revision.
+
+## Founder clarification — implementation continuity (2026-12-04)
+
+ADR-006's four ecosystem pillars remain mandatory, but its proposed sequencing is corrected: resume the existing UNB-04 compiler/runtime work first. Do not divert to Git or other pillars before the current runtime adapter slice. Preserve all prior requirements. First lightweight profile module and fixed diagnostics now implemented; continue verified toolchain provisioning and OS isolation before arbitrary project execution. Other ecosystem work remains on the roadmap.

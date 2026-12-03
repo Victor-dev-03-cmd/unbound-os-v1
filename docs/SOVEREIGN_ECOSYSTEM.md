@@ -47,3 +47,7 @@ No mandatory always-on service, paid cloud or paid vendor account. Existing GitH
 - https://get.kiwix.org/en/faq/
 - https://developer.android.com/developer-verification
 - https://developer.apple.com/documentation/technologyoverviews/distribution
+
+## Founder clarification — implementation continuity (2026-12-04)
+
+ADR-006's four ecosystem pillars remain mandatory, but its proposed sequencing is corrected: resume the existing UNB-04 compiler/runtime work first. Do not divert to Git or other pillars before the current runtime adapter slice. Preserve all prior requirements. First lightweight profile module and fixed diagnostics now implemented; continue verified toolchain provisioning and OS isolation before arbitrary project execution. Other ecosystem work remains on the roadmap.
