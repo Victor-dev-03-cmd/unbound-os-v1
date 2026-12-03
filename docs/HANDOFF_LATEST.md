@@ -2,7 +2,7 @@
 
 Project: UNBOUND OS
 Founding date: 2026-12-03 (Asia/Colombo)
-Milestone: UNB-02 — Studio source editor preview
+Milestone: UNB-02 — restricted saved-source preview
 
 Original genesis commit verified on GitHub main; remote founding tag still unverified. GitHub is a mirror, not a runtime dependency.
 
@@ -22,6 +22,8 @@ Workspace now has opt-in --enable-projects, GET/POST /projects, same-origin/CSRF
 
 Pending: automatic retention, HTTP concurrency limits, stronger local authentication boundary, real account/session identity, real OTP delivery integration, persistent/distributed rate limiting, interactive developer dashboard, Base quotas/recovery, HTTP concurrency hardening, threat model, license and namespace review, sync, localization, physical RSS/2 GiB benchmarks and ISO. No real student data or public exposure. No paid dependencies or mandatory cloud.
 
-Studio: opt-in project manager now links to an editor for one index.html per numeric project ID, stored under the chosen Base directory. First save creates private directories/file. Source size limited to 64 KiB; stale-save conflict protection, no HTML execution, no compiler. Nine Workspace tests, race, vet/build and actual Base-backed HTTP save/restart passed in Linux Go 1.23.2. Exact updated source hashes verified. Owner browser editor validation pending.
+Studio: opt-in project manager now links to an editor for one index.html per numeric project ID, stored under the chosen Base directory. First save creates private directories/file. Source size limited to 64 KiB; stale-save conflict protection, no HTML execution, no compiler. Nine Workspace tests, race, vet/build and actual Base-backed HTTP save/restart passed in Linux Go 1.23.2. Exact updated source hashes verified. Owner screenshot shows saved index.html and Saved on disk; owner reports unchanged source after browser refresh. Browser save/reload passes; owner editor process restart not explicitly demonstrated.
 
-Next: validate editor on owner PC, design isolated preview and service lifecycle under documented threat model.
+Preview: restricted static HTML and inline CSS, reconstructed allowlist, sandboxed iframe and restrictive CSP, no active links/forms/scripts/remote assets. 12 Workspace tests, race, vet/build and actual Base-backed HTTP wrapper/content 200 with original source unchanged pass in Linux Go 1.23.2. Exact updated hashes checked. Chromium timed out; browser rendering and enforcement verification pending. Not a full HTML5 renderer or production security boundary.
+
+Next: owner verifies saved preview in browser; design durable user-owned workspace location, multi-file editing and service lifecycle under documented threat model.
