@@ -21,3 +21,10 @@ func TestPreviewRoutes(t *testing.T){
  if err=saveSource(p.sourceRoot,1,"new","<h1>Hello</h1>");err!=nil{t.Fatal(err)}
  for _,v:=range []struct{method,host,path string;status int}{{"GET",host,"/preview?id=1",200},{"GET",host,"/preview-content?id=1",200},{"POST",host,"/preview-content?id=1",405},{"GET","evil.test","/preview?id=1",403},{"GET",host,"/preview?id=2",404},{"GET",host,"/preview?id=../1",400}}{w:=call(v.method,v.host,v.path);if w.Code!=v.status{t.Fatal(v,w.Code,w.Body.String())};if v.status==200{if strings.Contains(v.path,"content"){if w.Header().Get("Content-Security-Policy")!=previewPolicy||!strings.Contains(w.Body.String(),"<h1>Hello</h1>"){t.Fatal(w.Body.String())}}else if !strings.Contains(w.Body.String(),`sandbox=""`){t.Fatal(w.Body.String())}}}
 }
+
+func TestStaticButtonPreview(t *testing.T){
+ source:=`<form action="/projects"><button type="submit" formaction="/projects" onclick="alert(1)" name="x" value="y" style="color: teal">Ok</button><button>cancel</button></form>`
+ got,err:=staticPreview(source);if err!=nil{t.Fatal(err)}
+ for _,want:=range []string{`<button type="button" disabled style="color: teal">Ok</button>`,`<button type="button" disabled>cancel</button>`}{if !strings.Contains(got,want){t.Fatal(got)}}
+ for _,bad:=range []string{"<form","formaction=","onclick=","name=","value=","type=\"submit\""}{if strings.Contains(got,bad){t.Fatal(bad,got)}}
+}

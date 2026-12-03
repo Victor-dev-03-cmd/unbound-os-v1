@@ -18,7 +18,7 @@ const previewPolicy = "default-src 'none'; style-src 'unsafe-inline'; base-uri '
 func staticPreview(source string) (string,error) {
  if len(source)>sourceLimit {return "",errors.New("source too large")}
  d:=xml.NewDecoder(strings.NewReader(source));d.Strict=false;d.AutoClose=xml.HTMLAutoClose;d.Entity=xml.HTMLEntity
- allowed:=strings.Fields("h1 h2 h3 h4 h5 h6 p div span ul ol li table thead tbody tfoot tr th td strong em b i small pre code blockquote hr br section article header footer main dl dt dd figure figcaption sub sup")
+ allowed:=strings.Fields("h1 h2 h3 h4 h5 h6 p div span ul ol li table thead tbody tfoot tr th td strong em b i small pre code blockquote hr br section article header footer main dl dt dd figure figcaption sub sup button")
  tags:=make(map[string]bool,len(allowed));for _,name:=range allowed{tags[name]=true}
  var b strings.Builder
  b.WriteString("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Static preview</title></head><body>")
@@ -33,6 +33,7 @@ func staticPreview(source string) (string,error) {
    if name=="head"||name=="script"||name=="style"||name=="title"||name=="iframe"||name=="object"||name=="template"||name=="svg"||name=="math"{skip=1;continue}
    if v.Name.Space!=""||!tags[name]{continue}
    b.WriteString("<"+name)
+   if name=="button"{b.WriteString(" type=\"button\" disabled")}
    for _,a:=range v.Attr{if a.Name.Space==""&&strings.EqualFold(a.Name.Local,"style")&&len(a.Value)<=2048{b.WriteString(" style=\""+html.EscapeString(a.Value)+"\"");break}}
    b.WriteString(">")
   case xml.EndElement:
@@ -44,7 +45,7 @@ func staticPreview(source string) (string,error) {
  b.WriteString("</body></html>");return b.String(),nil
 }
 
-var previewPage=template.Must(template.New("preview").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UNBOUND Static Preview</title><style>body{font:16px system-ui,sans-serif;background:#111820;color:#f0f4f8;margin:0}main{max-width:75rem;margin:2rem auto;padding:1rem}a{color:#9de2cc}iframe{box-sizing:border-box;width:100%;height:70vh;background:white;border:1px solid #506171}</style><main><a href="/studio?id={{.ID}}">Back to editor</a><h1>{{.Name}} — Static preview</h1><p>Saved source only. Restricted HTML and inline CSS; no scripts, external resources or interactive forms.</p><iframe title="Sandboxed website preview" sandbox="" src="/preview-content?id={{.ID}}"></iframe></main></html>`))
+var previewPage=template.Must(template.New("preview").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UNBOUND Static Preview</title><style>body{font:16px system-ui,sans-serif;background:#111820;color:#f0f4f8;margin:0}main{max-width:75rem;margin:2rem auto;padding:1rem}a{color:#9de2cc}iframe{box-sizing:border-box;width:100%;height:70vh;background:white;border:1px solid #506171}</style><main><a href="/studio?id={{.ID}}">Back to editor</a><h1>{{.Name}} — Static preview</h1><p>Saved source only. Restricted HTML and inline CSS; buttons are visual only; no scripts, external resources or interactive forms.</p><iframe title="Sandboxed website preview" sandbox="" src="/preview-content?id={{.ID}}"></iframe></main></html>`))
 
 func (p *projects) preview(w http.ResponseWriter,r *http.Request){
  w.Header().Set("Cache-Control","no-store");w.Header().Set("X-Content-Type-Options","nosniff");w.Header().Set("Referrer-Policy","no-referrer")
