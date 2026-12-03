@@ -115,3 +115,18 @@ New explicit typescript mode checks both distro binaries, transforms staged sour
 Expected first PASS stdout 55 newline and service_inactive=true; second ERROR with parser diagnostic and nonzero exit, no JavaScript execution, service_inactive=true. No type checking, bundling, package resolution, Node/browser compatibility or general TS language-version certification. Pilot only for supplied trusted examples; no arbitrary student code or Studio endpoint. Old QuickJS package compatibility and security limitations remain. No installation or policy changes.
 
 Linux Go 1.23.2: 23 tests PASS (runtime 0.008s, isolation-check 0.006s, run-source 0.006s), race PASS (1.013s, 1.011s, 1.051s), vet/build PASS. Embedded Python verifier syntax compiled; separate mocked Python branch check confirms dispatch after successful transform and no dispatch on CalledProcessError. Mock test is not real compiler execution. Container lacks esbuild, qjs, bwrap; live pipeline pending owner. Resource budget remains provisional 128 MiB/32 tasks/5 seconds shared by both stages. Reference: https://esbuild.github.io/content-types/ and https://bellard.org/quickjs/quickjs.html .
+
+## SQLite trusted SQL pilot and TypeScript diagnostic cleanup
+
+Owner confirms 23/23 automated tests PASS at 4f9c2a596667ed1ba01acc692032015a520f6921. TypeScript pipeline returns 55 newline, empty stderr, service_inactive=true. Invalid TypeScript returns ERROR, empty stdout, esbuild Unexpected ";" diagnostic, exit 1 and service_inactive=true. Python CalledProcessError traceback was redundant. Now the wrapper checks compiler returncode and exits 1 directly on nonzero, retaining compiler stderr and preventing QuickJS dispatch.
+
+New sql mode uses fixed /usr/bin/sqlite3, staged stdin, -batch -bail -safe -init /dev/null :memory:. This is a disposable database, not UNBOUND Base or a persistent project database. SQLite CLI safe mode restricts certain file/shell/extension operations; it is not a complete sandbox or untrusted-code security certification. Existing resource and isolation parameters unchanged. From runtime/ as regular user:
+
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+    printf '%s\n' 'CREATE TABLE scores(value INTEGER);' 'INSERT INTO scores VALUES (10),(20),(25);' 'SELECT SUM(value) FROM scores;' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted sql
+    printf '%s\n' 'SELECT SUM(value) FROM scores;' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted sql
+    printf '%s\n' 'const broken: number = ;' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted typescript
+
+Expected SQL first PASS stdout 55 newline; second ERROR no such table (fresh database). Third expected ERROR with esbuild syntax diagnostic but no Python CalledProcessError traceback. Each should verify service inactive. Use only supplied trusted samples sequentially; no third-party/student code. Missing sqlite3 means BLOCKED, not an installation request. No OS changes.
+
+Linux Go 1.23.2: 24 automated tests PASS (runtime 0.002s, isolation-check 0.005s, run-source 0.002s), race PASS (1.013s, 1.021s, 1.013s), vet/build PASS. Embedded verifier syntax and mocked TypeScript success/failure dispatch checks PASS. Container lacks sqlite3 CLI and live isolation capability; SQL live tests and clean compiler diagnostic pending owner. Same provisional 128 MiB, 32 tasks, 5-second limits. Reference: https://www.sqlite.org/cli.html .

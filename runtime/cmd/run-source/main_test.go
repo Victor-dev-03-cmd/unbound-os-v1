@@ -28,9 +28,16 @@ func TestTypeScriptPipeline(t *testing.T) {
  if adapterTool("typescript")!="/usr/bin/esbuild" || sourceName("typescript")!="main" {t.Fatal("incorrect adapter mapping")}
  branch,ok:=strings.CutPrefix(strings.Split(verify,"elif sys.argv[7] == 'typescript':")[1],"\n")
  if !ok {t.Fatal("missing pipeline")}
- transform:=strings.Index(branch,"subprocess.run(['/usr/bin/esbuild','--loader=ts','--format=esm','--color=false'], stdin=src, stdout=js, check=True)")
+ transform:=strings.Index(branch,"subprocess.run(['/usr/bin/esbuild','--loader=ts','--format=esm','--color=false'], stdin=src, stdout=js, check=False)")
  run:=strings.Index(branch,"os.execv('/usr/bin/qjs', ['qjs','-m','/tmp/transpiled.mjs'])")
- if transform<0 || run<=transform || !strings.Contains(branch,"open('/tmp/transpiled.mjs','xb')") {t.Fatal("pipeline order or failure gate")}
+ if transform<0 || run<=transform || !strings.Contains(branch,"if result.returncode != 0: sys.exit(1)") || !strings.Contains(branch,"open('/tmp/transpiled.mjs','xb')") {t.Fatal("pipeline order or failure gate")}
  args:=arguments("test.service","/tmp/private","typescript",[]string{"1","2","3","4","5","6"})
  if !slices.Equal(args[len(args)-2:],[]string{"typescript","fixed"}) || !slices.Contains(args,"--property=RuntimeMaxSec=5s") || !slices.Contains(args,"--property=LimitFSIZE=8M") {t.Fatal(args)}
+}
+
+func TestSQLAdapter(t *testing.T) {
+ if adapterTool("sql")!="/usr/bin/sqlite3" || sourceName("sql")!="main" {t.Fatal("incorrect SQL adapter mapping")}
+ if !strings.Contains(verify,"['sqlite3','-batch','-bail','-safe','-init','/dev/null',':memory:']") {t.Fatal("missing in-memory safe mode")}
+ args:=arguments("test.service","/tmp/private","sql",[]string{"1","2","3","4","5","6"})
+ if !slices.Equal(args[len(args)-2:],[]string{"sql","fixed"}) || !slices.Contains(args,"--unshare-net") || !slices.Contains(args,"--property=MemoryMax=128M") {t.Fatal(args)}
 }
