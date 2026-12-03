@@ -60,7 +60,7 @@ func TestRustAdapter(t *testing.T) {
  if budgetKiB("rust")!=512*1024 || wrapperTimeout("rust")!=22*time.Second {t.Fatal("Rust budget")}
  branch:=strings.SplitN(verify,"elif sys.argv[7] == 'rust':",2)
  if len(branch)!=2 {t.Fatal("missing Rust branch")}
- compile:=strings.Index(branch[1],"subprocess.run(['/usr/bin/rustc','--edition=2021','--color=never','-C','opt-level=0','-C','debuginfo=0','-C','codegen-units=1','/source/main.rs','-o','/tmp/program'], check=False)")
+ compile:=strings.Index(branch[1],"subprocess.run(['/usr/bin/rustc','--edition=2021','--color=never','-C','opt-level=0','-C','debuginfo=0','-C','codegen-units=1','-C','linker=/usr/bin/gcc','/source/main.rs','-o','/tmp/program'], check=False)")
  gate:=strings.Index(branch[1],"if result.returncode != 0: sys.exit(1)")
  run:=strings.Index(branch[1],"os.execv('/tmp/program', ['program'])")
  if compile<0 || gate<=compile || run<=gate {t.Fatal("compile failure gate missing")}
