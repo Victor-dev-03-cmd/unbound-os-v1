@@ -1,12 +1,14 @@
-# Roadmap
+# Roadmap — revised by ADR-006 (2026-12-04)
 
-- UNB-00: Foundation — initial charter, architecture, roadmap and handoff drafted; licensing, namespace, repository publication and hardware inspection remain.
-- UNB-01: Core daemon — loopback API, SQLite, local SMTP capture, development OTP, embedded dashboard, persistence, security tests and benchmarks.
-- UNB-02: Studio — editor, compilers, project templates and native Git.
-- UNB-03: Browser and offline knowledge — maintained browser engine and learning packs.
-- UNB-04: Backend, publishing, mail and application distribution — local first, public services only after secure infrastructure validation.
-- UNB-05: Science, mathematics, AI, electronics, robotics, medicine and engineering learning labs.
-- UNB-06: Origin/community networking, signed synchronization, backup and recovery.
-- UNB-07: Bootable OS, physical hardware benchmarks, accessibility, security review and student pilot.
+This execution order supersedes the initial milestone sequence; existing commit identifiers UNB-00 through UNB-04 remain historical.
 
-Milestone numbering is an initial proposal. No implementation or release is claimed.
+1. Preserve verified Core/Base/Mail/Auth/Workspace, multi-file source and permanent storage. Resource inventory, trusted benchmarks and threat model are cross-cutting prerequisites.
+2. Offline native Git, nested filesystem, backup and tested restore; evaluate on-demand Forgejo/Gitea.
+3. Local service lifecycle/isolation, protected per-project Mail/Auth and PocketBase backend integration.
+4. Signed offline toolchain and Kiwix knowledge packs; storage-aware distribution.
+5. Isolated lightweight compiler/runtime adapters, resource admission and output routing.
+6. Local Store, PWA/static export, signed artifacts and APK distribution where supported.
+7. Community/origin delay-tolerant synchronization, shared namespace and secure public hosting/email acceptance.
+8. Professional editor/browser UI, bootable OS, science/AI/electronics/medicine/engineering labs, accessibility, physical 2/4 GiB benchmarks and safeguarded pilot.
+
+See [ADR-006](SOVEREIGN_ECOSYSTEM.md) for prerequisites, limitations and acceptance gates. No additional implementation is claimed by this roadmap revision.

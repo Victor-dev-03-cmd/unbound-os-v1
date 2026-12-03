@@ -1,6 +1,6 @@
 # ADR-005 — open standards and hardware-inclusive language kits
 
-Date: 2026-12-04 (Asia/Colombo). Status: proposed implementation policy reflecting founder direction. This is a candidate matrix, not a supported-runtime release or a benchmark report. Read with ADR-004 (RESOURCE_AWARE_TOOLCHAINS.md).
+Date: 2026-12-04 (Asia/Colombo). Status: candidate implementation policy; scope and execution order amended by accepted ADR-006 (SOVEREIGN_ECOSYSTEM.md). This is a candidate matrix, not a supported-runtime release or a benchmark report. Read with ADR-004 (RESOURCE_AWARE_TOOLCHAINS.md).
 
 ## Mission and acceptance rules
 
@@ -42,7 +42,7 @@ For AI distinguish building an application, running inference, fine-tuning and t
 
 Record architecture, versions, licenses and source provenance, dependency sizes, offline availability, startup latency, peak aggregate memory, elapsed build/run time, cache/disk cost, responsiveness while Studio is open, functional compatibility and failed/aborted cases. Test on real 2 and 4 GiB machines or clearly labeled constrained test environments. One foreground job initially; no automatic downloads, no silent runtime substitution, no always-on heavy analyzers. Isolate untrusted compilation/execution with OS-enforced resource, network, filesystem and process limits. Fail closed. Preserve data and allow job cancellation. Offer a lighter alternative, reduced workload or optional local worker when measured capability is insufficient.
 
-Next implementation: read-only resource inventory, reproducible trusted benchmark harness, measured capability registry, then isolated execution and tested lightweight kits. Keep professional UI design later. No packages or runtimes are installed by this ADR.
+Next implementation: follow ADR-006 revised execution order; resource inventory and trusted benchmarks remain cross-cutting prerequisites. Lightweight feature scope is intentional; full semantic LSP/type checking remains optional on demand. Keep professional UI design later. No packages or runtimes are installed by this ADR.
 
 ## Primary references
 
