@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -56,6 +57,10 @@ func (b *cappedBuffer) Write(p []byte) (int, error) {
 // Probe runs ONLY a built-in fixed fixture using a locally trusted tool on PATH.
 // This is a manual diagnostic, not a sandbox or a student-code runner.
 func Probe(ctx context.Context, id string) (string, error) {
+	return runFixture(ctx, id, "")
+}
+
+func runFixture(ctx context.Context, id, metricsPath string) (string, error) {
 	f, ok := fixedFixture(id)
 	if !ok {
 		return "", errors.New("unknown probe")
@@ -76,10 +81,23 @@ func Probe(ctx context.Context, id string) (string, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, path, f.args...)
+	args := f.args
+	if metricsPath != "" {
+		args = append([]string{"-f", "%M %U %S", "-o", metricsPath, "--", path}, args...)
+		path = timeTool
+	}
+	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Dir = dir
 	cmd.Env = []string{"PATH=/usr/bin:/bin", "HOME=" + dir, "TMPDIR=" + dir, "LANG=C.UTF-8"}
 	cmd.WaitDelay = time.Second
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {
+		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		if errors.Is(err, syscall.ESRCH) {
+			return os.ErrProcessDone
+		}
+		return err
+	}
 	if id == "esbuild" {
 		cmd.Stdin = strings.NewReader("const answer: number = 42; console.log(answer);\n")
 	}
