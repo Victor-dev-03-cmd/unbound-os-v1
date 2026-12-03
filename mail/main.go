@@ -25,10 +25,12 @@ type message struct {
 type inbox struct {
  mu sync.Mutex
  messages []message
+ persist func(message) error
 }
 func (b *inbox) add(m message) bool {
  b.mu.Lock(); defer b.mu.Unlock()
  if len(b.messages) >= maxInbox { return false }
+ if b.persist != nil && b.persist(m) != nil { return false }
  b.messages = append(b.messages,m); return true
 }
 func (b *inbox) snapshot() []message {
@@ -85,7 +87,7 @@ func session(c net.Conn,b *inbox) {
     data.WriteString(v); data.WriteString("\r\n")
    }
    ok:=b.add(message{from,to,data.String()}); from,to="",""
-   if !ok { if !reply("452 inbox full; restart to clear") { return } } else if !reply("250 captured locally") { return }
+   if !ok { if !reply("452 inbox full or storage unavailable") { return } } else if !reply("250 captured locally") { return }
   case "RSET": from,to="",""; if !reply("250 OK") { return }
   case "NOOP": if !reply("250 OK") { return }
   case "QUIT": reply("221 bye"); return
@@ -108,15 +110,18 @@ func api(b *inbox,host string) http.Handler {
 func main() {
  smtp:=flag.Int("smtp-port",2525,"loopback SMTP port")
  web:=flag.Int("http-port",7072,"loopback inbox port")
+ dataDir:=flag.String("data-dir","","absolute private directory for persistent SQLite inbox (empty = volatile)")
  flag.Parse()
  if flag.NArg()!=0 || *smtp<1 || *smtp>65535 || *web<1 || *web>65535 || *smtp==*web { log.Fatal("choose distinct valid ports") }
  addr:=func(p int) string { return fmt.Sprintf("127.0.0.1:%d",p) }
  l,e:=net.Listen("tcp4",addr(*smtp)); if e!=nil { log.Fatal(e) }; defer l.Close()
  h,e:=net.Listen("tcp4",addr(*web)); if e!=nil { log.Fatal(e) }; defer h.Close()
  b:=&inbox{}
+ mode:="volatile"
+ if *dataDir!="" { var closeStore func(); b,closeStore,e=openPersistent(*dataDir); if e!=nil { log.Fatal(e) }; defer closeStore(); mode="persistent" }
  srv:=&http.Server{Handler:api(b,addr(*web)),ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,WriteTimeout:5*time.Second,IdleTimeout:5*time.Second,MaxHeaderBytes:8192}
  go func(){ log.Fatal(srv.Serve(h)) }()
- log.Printf("UNBOUND Mail: SMTP %s; inbox http://%s/api/v1/inbox; volatile test messages only",addr(*smtp),addr(*web))
+ log.Printf("UNBOUND Mail: SMTP %s; inbox http://%s/api/v1/inbox; %s test messages only",addr(*smtp),addr(*web),mode)
  slots:=make(chan struct{},4)
  for { c,e:=l.Accept(); if e!=nil { log.Fatal(e) }; select { case slots<-struct{}{}: go func(){ defer func(){<-slots}(); session(c,b) }(); default: c.Close() } }
 }
