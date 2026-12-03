@@ -98,3 +98,17 @@ The same manual runner now accepts tcc (compile and run a single staged main.c) 
     printf '%s\n' 'const answer: number = 55; console.log(answer);' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted esbuild
 
 Expected TCC stdout 55 newline; esbuild stdout contains JavaScript with answer = 55 and console.log, no type annotation. Both should report PASS and service_inactive=true. TCC header/linker availability and live esbuild transform under isolation remain owner test requirements. Existing Python/QuickJS unchanged. Linux Go 1.23.2: 22 tests PASS, race/vet/build PASS, embedded Python verifier syntax compile PASS. No live new adapter run in container. Same provisional 128 MiB/32 tasks/5s limits, 16 KiB per stream, 8 MiB tmpfs. Only the supplied trusted examples, sequentially; not an untrusted-code boundary or Studio Run endpoint. No host policy changes. Reference: https://bellard.org/tcc/tcc-doc.html and https://esbuild.github.io/content-types/.
+
+## TypeScript trusted execution pipeline
+
+Owner confirms 22/22 tests PASS at 87ddfd94d1ce6aad48326d29ab115724bfb019f2. TCC compile-and-run stdout "55\n"; esbuild transform stdout "const answer = 55;\nconsole.log(answer);\n"; both empty stderr and service_inactive=true. Together with prior Python/QuickJS acceptance, all four trusted adapter modes are PC-verified (TypeScript transform only at that commit).
+
+New explicit typescript mode checks both distro binaries, transforms staged source with esbuild into an exclusive private tmpfs .mjs file, then executes that file as a QuickJS ES module only if the transform succeeded. Both stages share one transient service and unchanged resource/isolation limits. Existing esbuild transform-only mode unchanged. No shell or host-side intermediate artifact. From runtime/, sequentially as the normal desktop user:
+
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+    printf '%s\n' 'const values: number[] = [10, 20, 25];' 'console.log(values.reduce((a,b) => a+b, 0));' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted typescript
+    printf '%s\n' 'const broken: number = ;' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted typescript
+
+Expected first PASS stdout 55 newline and service_inactive=true; second ERROR with parser diagnostic and nonzero exit, no JavaScript execution, service_inactive=true. No type checking, bundling, package resolution, Node/browser compatibility or general TS language-version certification. Pilot only for supplied trusted examples; no arbitrary student code or Studio endpoint. Old QuickJS package compatibility and security limitations remain. No installation or policy changes.
+
+Linux Go 1.23.2: 23 tests PASS (runtime 0.008s, isolation-check 0.006s, run-source 0.006s), race PASS (1.013s, 1.011s, 1.051s), vet/build PASS. Embedded Python verifier syntax compiled; separate mocked Python branch check confirms dispatch after successful transform and no dispatch on CalledProcessError. Mock test is not real compiler execution. Container lacks esbuild, qjs, bwrap; live pipeline pending owner. Resource budget remains provisional 128 MiB/32 tasks/5 seconds shared by both stages. Reference: https://esbuild.github.io/content-types/ and https://bellard.org/quickjs/quickjs.html .

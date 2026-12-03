@@ -42,6 +42,11 @@ elif sys.argv[7] == 'tcc': os.execv('/usr/bin/tcc', ['tcc','-run','/source/main.
 elif sys.argv[7] == 'esbuild':
     with open('/source/main','rb') as f: os.dup2(f.fileno(),0)
     os.execv('/usr/bin/esbuild', ['esbuild','--loader=ts','--format=esm','--color=false'])
+elif sys.argv[7] == 'typescript':
+    import subprocess
+    with open('/source/main','rb') as src, open('/tmp/transpiled.mjs','xb') as js:
+        subprocess.run(['/usr/bin/esbuild','--loader=ts','--format=esm','--color=false'], stdin=src, stdout=js, check=True)
+    os.execv('/usr/bin/qjs', ['qjs','-m','/tmp/transpiled.mjs'])
 else: raise RuntimeError('unknown adapter')`
 
 func readSource(r io.Reader) ([]byte,error) {
@@ -62,13 +67,14 @@ func installed(path string)bool{info,e:=os.Stat(path);return e==nil&&info.Mode()
 func control(args ...string)(string,error){ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel();cmd:=exec.CommandContext(ctx,"/usr/bin/systemctl",append([]string{"--user"},args...)...);cmd.WaitDelay=time.Second;out:=capture{cancel:cancel};cmd.Stdout=&out;cmd.Stderr=io.Discard;e:=cmd.Run();if out.overflow{return "",errors.New("control output exceeded limit")};return out.text(),e}
 func inactive(s string)bool{fields:=map[string]string{};for _,line:=range strings.Split(s,"\n"){k,v,ok:=strings.Cut(line,"=");if ok{fields[k]=v}};return fields["ActiveState"]=="inactive"&&fields["MainPID"]=="0"&&fields["ControlPID"]=="0"&&(fields["LoadState"]=="not-found"||fields["LoadState"]=="loaded")}
 func adapterTool(lang string) string {
- return map[string]string{"python":"/usr/bin/python3","quickjs":"/usr/bin/qjs","tcc":"/usr/bin/tcc","esbuild":"/usr/bin/esbuild"}[lang]
+ return map[string]string{"python":"/usr/bin/python3","quickjs":"/usr/bin/qjs","tcc":"/usr/bin/tcc","esbuild":"/usr/bin/esbuild","typescript":"/usr/bin/esbuild"}[lang]
 }
 func sourceName(lang string) string { if lang=="tcc" {return "main.c"};return "main" }
 func execute(lang string,src []byte) report {
  if os.Geteuid()==0{return blocked("run as a normal desktop user, never root")}
  tool:=adapterTool(lang)
  if tool==""{return blocked("unknown adapter")};for _,p:=range []string{tool,"/usr/bin/python3","/usr/bin/bwrap","/usr/bin/systemd-run","/usr/bin/systemctl"}{if !installed(p){return blocked("required executable missing: "+filepath.Base(p))}}
+ if lang=="typescript" && !installed("/usr/bin/qjs"){return blocked("required executable missing: qjs")}
  var gate kit.Admission;release,e:=gate.Acquire(128*1024,kit.ReadHostMemory);if e!=nil{return blocked(e.Error())};defer release()
  dir,e:=os.MkdirTemp("/tmp","unbound-source-");if e!=nil{return blocked("cannot create staging")};defer os.RemoveAll(dir)
  if e=os.WriteFile(filepath.Join(dir,sourceName(lang)),src,0600);e!=nil{return blocked("cannot stage source")}
@@ -85,7 +91,7 @@ func execute(lang string,src []byte) report {
  r.StopVerified=inactive(state);if !r.StopVerified{r.Status="ERROR";r.Detail="service inactive state not confirmed"};return r
 }
 func main(){
- if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --trusted python|quickjs|tcc|esbuild < trusted-source-file");os.Exit(2)}
+ if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --trusted python|quickjs|tcc|esbuild|typescript < trusted-source-file");os.Exit(2)}
  src,e:=readSource(os.Stdin);if e!=nil{fmt.Fprintln(os.Stderr,e);os.Exit(2)}
  r:=execute(os.Args[2],src);enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if enc.Encode(r)!=nil||r.Status!="PASS"{os.Exit(1)}
 }

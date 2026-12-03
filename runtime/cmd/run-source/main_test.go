@@ -23,3 +23,14 @@ func TestCompilerAdapters(t *testing.T) {
  if adapterTool("sh")!="" || adapterTool("../../bin/sh")!="" {t.Fatal("unlisted adapter accepted")}
  if !strings.Contains(verify,"os.dup2(f.fileno(),0)") {t.Fatal("transform input not connected")}
 }
+
+func TestTypeScriptPipeline(t *testing.T) {
+ if adapterTool("typescript")!="/usr/bin/esbuild" || sourceName("typescript")!="main" {t.Fatal("incorrect adapter mapping")}
+ branch,ok:=strings.CutPrefix(strings.Split(verify,"elif sys.argv[7] == 'typescript':")[1],"\n")
+ if !ok {t.Fatal("missing pipeline")}
+ transform:=strings.Index(branch,"subprocess.run(['/usr/bin/esbuild','--loader=ts','--format=esm','--color=false'], stdin=src, stdout=js, check=True)")
+ run:=strings.Index(branch,"os.execv('/usr/bin/qjs', ['qjs','-m','/tmp/transpiled.mjs'])")
+ if transform<0 || run<=transform || !strings.Contains(branch,"open('/tmp/transpiled.mjs','xb')") {t.Fatal("pipeline order or failure gate")}
+ args:=arguments("test.service","/tmp/private","typescript",[]string{"1","2","3","4","5","6"})
+ if !slices.Equal(args[len(args)-2:],[]string{"typescript","fixed"}) || !slices.Contains(args,"--property=RuntimeMaxSec=5s") || !slices.Contains(args,"--property=LimitFSIZE=8M") {t.Fatal(args)}
+}
