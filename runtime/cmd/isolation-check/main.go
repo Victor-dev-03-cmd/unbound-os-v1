@@ -92,6 +92,11 @@ func cgroupArgs() []string {
 func main() {
  if len(os.Args) != 1 { os.Exit(2) }
  results := []result{namespaceCheck(), run("cgroup_limits", "/usr/bin/systemd-run", "CGROUP_OK", cgroupArgs())}
+ if results[0].Status == "PASS" && results[1].Status == "PASS" {
+  results = append(results, combinedCheck())
+ } else {
+  results = append(results, result{"combined", "BLOCKED", "independent preflight did not pass"})
+ }
  report := struct { Results []result `json:"results"`; StudentExecution string `json:"student_execution"` }{results, "DISABLED"}
  enc := json.NewEncoder(os.Stdout)
  enc.SetIndent("", "  ")
