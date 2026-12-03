@@ -2,7 +2,7 @@
 
 Project: UNBOUND OS
 Founding date: 2026-12-03 (Asia/Colombo)
-Milestone: UNB-03 — persistent workspace migration
+Milestone: UNB-03 — universal source files preview
 
 Original genesis commit verified on GitHub main; remote founding tag still unverified. GitHub is a mirror, not a runtime dependency.
 
@@ -28,5 +28,5 @@ Preview: restricted static HTML and inline CSS, reconstructed allowlist, sandbox
 
 Preview correction: buttons now rendered as disabled type=button visual controls; no event or form attributes accepted. 13 Workspace tests PASS (0.011s), race PASS (1.071s), vet/build pass in Linux Go 1.23.2. Owner confirms buttons now display correctly. No source changes on owner PC.
 
-Migration: new Python standard-library copy tool for stopped schema-1 Base/Studio workspace to unique private home data directory. Original retained, database backup integrity/rows and source bytes verified, unsafe paths/sidecars/unknown files rejected. Five tests and real Base executable smoke test passed in container Python 3.13.5. Owner migration pending. Language adapter design contract documented; no executable adapters or plugin loading implemented. Next: validate owner migration, multi-file filesystem, adapter discovery, isolated execution before professional design.
+Migration: new Python standard-library copy tool for stopped schema-1 Base/Studio workspace to unique private home data directory. Original retained, database backup integrity/rows and source bytes verified, unsafe paths/sidecars/unknown files rejected. Five tests and real Base executable smoke test passed in container Python 3.13.5. Owner reports migration, projects, code and preview all successful after browser refresh; no reboot test supplied. Language adapter design contract documented; no executable adapters or plugin loading implemented. Multi-file preview: opt-in existing Workspace now offers All source files; flat portable filenames, UTF-8 contents, 64 files/project, 64 KiB/file. Existing index.html preview preserved. 16 tests/race/vet/build and live actual Base-backed HTTP create/list/restart/preview passed in container. Owner retest pending. Old one-time migration tool rejects multiple files and is not a backup tool. No folders or execution yet. Next: folder support, adapter registry/discovery, isolation and execution before professional design.
 

@@ -87,6 +87,7 @@ var projectPage = template.Must(template.New("projects").Parse(`<!doctype html><
 
 func projectRoutes(fallback http.Handler, p *projects) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/files" && p.sourceRoot != "" { p.files(w,r); return }
 		if r.URL.Path == "/studio" && p.sourceRoot != "" { p.studio(w,r); return }
 		if (r.URL.Path == "/preview" || r.URL.Path == "/preview-content") && p.sourceRoot != "" { p.preview(w,r); return }
 		if r.URL.Path != "/projects" {
