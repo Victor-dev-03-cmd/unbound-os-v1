@@ -72,6 +72,9 @@ func readSource(r io.Reader) ([]byte,error) {
 func budgetKiB(lang string) uint64 { if lang=="go" {return goBudgetKiB()};if lang=="rust" {return 512*1024};return 128*1024 }
 func wrapperTimeout(lang string) time.Duration { if lang=="go" {return goTimeout()};if lang=="rust" {return 22*time.Second};return 12*time.Second }
 func arguments(unit,dir,lang string, ids []string) []string {
+ return argumentsForTool(unit,dir,lang,ids,adapterTool(lang))
+}
+func argumentsForTool(unit,dir,lang string, ids []string, tool string) []string {
  a:=[]string{"--user","--wait","--pipe","--quiet","--service-type=exec","--expand-environment=no","--unit="+unit,"--property=MemoryMax=128M","--property=MemorySwapMax=0","--property=TasksMax=32","--property=CPUQuota=100%","--property=RuntimeMaxSec=5s","--property=TimeoutStopSec=1s","--property=KillMode=control-group","--property=LimitCORE=0","--property=LimitFSIZE=8M","--","/usr/bin/bwrap","--unshare-user","--disable-userns","--unshare-pid","--unshare-net","--unshare-ipc","--unshare-uts","--die-with-parent","--new-session","--cap-drop","ALL","--ro-bind","/usr","/usr","--ro-bind","/lib","/lib","--ro-bind-try","/lib64","/lib64","--proc","/proc","--dev","/dev","--size","8388608","--tmpfs","/tmp","--dir","/home","--ro-bind",dir,"/source","--remount-ro","/","--chdir","/tmp","--clearenv","--setenv","PATH","/usr/bin","--setenv","HOME","/tmp","--setenv","TMPDIR","/tmp","--","/usr/bin/python3","-I","-S","-c",verify}
  if lang=="rust" {
   for i,v:=range a {switch v {
@@ -81,7 +84,7 @@ func arguments(unit,dir,lang string, ids []string) []string {
    case "8388608": a[i]="33554432"
   }}
  }
- if lang=="go" {goLimits(a);a=append(a,ids...);return append(a,lang,goTool())}
+ if lang=="go" {goLimits(a);a,guest:=goGuestArgs(a,tool);a=append(a,ids...);return append(a,lang,guest)}
  a=append(a,ids...);return append(a,lang,"fixed")
 }
 type capture struct { mu sync.Mutex; b bytes.Buffer; cancel context.CancelFunc; overflow bool }
@@ -110,7 +113,7 @@ func execute(lang string,src []byte) report {
  ids:=[]string{};for _,name:=range []string{"mnt","pid","net","ipc","user","uts"}{v,e:=os.Readlink("/proc/self/ns/"+name);if e!=nil{return blocked("namespace inventory unavailable")};ids=append(ids,v)}
  var random [16]byte;if _,e=rand.Read(random[:]);e!=nil{return blocked("unit name unavailable")};unit:="unbound-source-"+hex.EncodeToString(random[:])+".service"
  ctx,cancel:=context.WithTimeout(context.Background(),wrapperTimeout(lang));defer cancel()
- cmd:=exec.CommandContext(ctx,"/usr/bin/systemd-run",arguments(unit,dir,lang,ids)...);cmd.WaitDelay=time.Second;cmd.Dir="/tmp"
+ cmd:=exec.CommandContext(ctx,"/usr/bin/systemd-run",argumentsForTool(unit,dir,lang,ids,tool)...);cmd.WaitDelay=time.Second;cmd.Dir="/tmp"
  out,stderr:=capture{cancel:cancel},capture{cancel:cancel};cmd.Stdout=&out;cmd.Stderr=&stderr;e=cmd.Run()
  r:=report{Status:"PASS",Stdout:out.text(),Stderr:stderr.text()}
  if out.overflow||stderr.overflow{r.Status="ERROR";r.Detail="output limit exceeded"}else if e!=nil{r.Status="ERROR";r.Detail="execution or isolation setup failed"}
