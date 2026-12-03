@@ -35,7 +35,7 @@ assert not os.path.exists('/sys/fs/cgroup') and not os.path.exists('/run/user')
 assert os.statvfs('/usr').f_flag & os.ST_RDONLY
 assert os.statvfs('/source').f_flag & os.ST_RDONLY
 assert os.statvfs('/').f_flag & os.ST_RDONLY
-assert os.statvfs('/tmp').f_blocks * os.statvfs('/tmp').f_frsize <= (32 if sys.argv[7] == 'rust' else 8)*1024*1024
+assert os.statvfs('/tmp').f_blocks * os.statvfs('/tmp').f_frsize <= (128 if sys.argv[7] == 'go' else 32 if sys.argv[7] == 'rust' else 8)*1024*1024
 if sys.argv[7] == 'python': os.execv('/usr/bin/python3', ['python3','-I','-S','-B','/source/main'])
 elif sys.argv[7] == 'quickjs': os.execv('/usr/bin/qjs', ['qjs','/source/main'])
 elif sys.argv[7] == 'tcc': os.execv('/usr/bin/tcc', ['tcc','-run','/source/main.c'])
@@ -61,7 +61,7 @@ elif sys.argv[7] == 'rust':
     result = subprocess.run(['/usr/bin/rustc','--edition=2021','--color=never','-C','opt-level=0','-C','debuginfo=0','-C','codegen-units=1','-C','linker=/usr/bin/gcc','/source/main.rs','-o','/tmp/program'], check=False)
     if result.returncode != 0: sys.exit(1)
     os.execv('/tmp/program', ['program'])
-else: raise RuntimeError('unknown adapter')`
+` + goVerifier + `else: raise RuntimeError('unknown adapter')`
 
 func readSource(r io.Reader) ([]byte,error) {
  b,e:=io.ReadAll(io.LimitReader(r,sourceLimit+1))
@@ -69,8 +69,8 @@ func readSource(r io.Reader) ([]byte,error) {
 }
 // Resource estimates are provisional. The Rust compiler gets a larger bounded
 // budget; all other adapters retain their existing limits.
-func budgetKiB(lang string) uint64 { if lang=="rust" {return 512*1024};return 128*1024 }
-func wrapperTimeout(lang string) time.Duration { if lang=="rust" {return 22*time.Second};return 12*time.Second }
+func budgetKiB(lang string) uint64 { if lang=="go" {return goBudgetKiB()};if lang=="rust" {return 512*1024};return 128*1024 }
+func wrapperTimeout(lang string) time.Duration { if lang=="go" {return goTimeout()};if lang=="rust" {return 22*time.Second};return 12*time.Second }
 func arguments(unit,dir,lang string, ids []string) []string {
  a:=[]string{"--user","--wait","--pipe","--quiet","--service-type=exec","--expand-environment=no","--unit="+unit,"--property=MemoryMax=128M","--property=MemorySwapMax=0","--property=TasksMax=32","--property=CPUQuota=100%","--property=RuntimeMaxSec=5s","--property=TimeoutStopSec=1s","--property=KillMode=control-group","--property=LimitCORE=0","--property=LimitFSIZE=8M","--","/usr/bin/bwrap","--unshare-user","--disable-userns","--unshare-pid","--unshare-net","--unshare-ipc","--unshare-uts","--die-with-parent","--new-session","--cap-drop","ALL","--ro-bind","/usr","/usr","--ro-bind","/lib","/lib","--ro-bind-try","/lib64","/lib64","--proc","/proc","--dev","/dev","--size","8388608","--tmpfs","/tmp","--dir","/home","--ro-bind",dir,"/source","--remount-ro","/","--chdir","/tmp","--clearenv","--setenv","PATH","/usr/bin","--setenv","HOME","/tmp","--setenv","TMPDIR","/tmp","--","/usr/bin/python3","-I","-S","-c",verify}
  if lang=="rust" {
@@ -81,6 +81,7 @@ func arguments(unit,dir,lang string, ids []string) []string {
    case "8388608": a[i]="33554432"
   }}
  }
+ if lang=="go" {goLimits(a);a=append(a,ids...);return append(a,lang,goTool())}
  a=append(a,ids...);return append(a,lang,"fixed")
 }
 type capture struct { mu sync.Mutex; b bytes.Buffer; cancel context.CancelFunc; overflow bool }
@@ -93,9 +94,10 @@ func installed(path string)bool{info,e:=os.Stat(path);return e==nil&&info.Mode()
 func control(args ...string)(string,error){ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel();cmd:=exec.CommandContext(ctx,"/usr/bin/systemctl",append([]string{"--user"},args...)...);cmd.WaitDelay=time.Second;out:=capture{cancel:cancel};cmd.Stdout=&out;cmd.Stderr=io.Discard;e:=cmd.Run();if out.overflow{return "",errors.New("control output exceeded limit")};return out.text(),e}
 func inactive(s string)bool{fields:=map[string]string{};for _,line:=range strings.Split(s,"\n"){k,v,ok:=strings.Cut(line,"=");if ok{fields[k]=v}};return fields["ActiveState"]=="inactive"&&fields["MainPID"]=="0"&&fields["ControlPID"]=="0"&&(fields["LoadState"]=="not-found"||fields["LoadState"]=="loaded")}
 func adapterTool(lang string) string {
+ if lang=="go" {return goTool()}
  return map[string]string{"python":"/usr/bin/python3","quickjs":"/usr/bin/qjs","tcc":"/usr/bin/tcc","esbuild":"/usr/bin/esbuild","typescript":"/usr/bin/esbuild","sql":"/usr/bin/sqlite3","cpp":"/usr/bin/g++","rust":"/usr/bin/rustc"}[lang]
 }
-func sourceName(lang string) string { if lang=="tcc" {return "main.c"};if lang=="cpp" {return "main.cpp"};if lang=="rust" {return "main.rs"};return "main" }
+func sourceName(lang string) string { if lang=="tcc" {return "main.c"};if lang=="cpp" {return "main.cpp"};if lang=="rust" {return "main.rs"};if lang=="go" {return "main.go"};return "main" }
 func execute(lang string,src []byte) report {
  if os.Geteuid()==0{return blocked("run as a normal desktop user, never root")}
  tool:=adapterTool(lang)
@@ -118,7 +120,7 @@ func execute(lang string,src []byte) report {
  r.StopVerified=inactive(state);if !r.StopVerified{r.Status="ERROR";r.Detail="service inactive state not confirmed"};return r
 }
 func main(){
- if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp|rust < trusted-source-file");os.Exit(2)}
+ if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp|rust|go < trusted-source-file");os.Exit(2)}
  src,e:=readSource(os.Stdin);if e!=nil{fmt.Fprintln(os.Stderr,e);os.Exit(2)}
  r:=execute(os.Args[2],src);enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if enc.Encode(r)!=nil||r.Status!="PASS"{os.Exit(1)}
 }

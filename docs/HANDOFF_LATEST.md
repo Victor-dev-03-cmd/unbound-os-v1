@@ -167,3 +167,20 @@ Linux container Go 1.23.2: 26 tests PASS (runtime 0.002s, isolation-check 0.008s
 Owner installed distro rustc 1.75.0+dfsg0ubuntu1-0ubuntu7.4 plus libstd-rust-1.75 and libstd-rust-dev: 64.3 MB download, 272 MB additional disk, zero upgrades/removals. Rustup 1.96.0 retained. Positive isolated Rust fixture failed with "linker cc not found"; negative fixture correctly returned E0308 mismatched types. Both service_inactive=true. Likely cause: Ubuntu cc alternatives symlink resolves via /etc/alternatives, which the current sandbox deliberately does not mount; exact host symlink not yet inspected. Fix sets rustc -C linker=/usr/bin/gcc explicitly, adds host GCC executable dependency preflight, updates Rust command regression assertion. No host symlink changes, /etc mounts, package installation, resource budget changes, or isolation relaxation. GCC and linker availability inside the sandbox still require owner acceptance. Full Go suite and actual Rust link retest pending; current assistant container cannot access repository network or run rustc. Do not claim new full-suite PASS. Reference: https://doc.rust-lang.org/rustc/codegen-options/index.html#linker .
 
 From runtime/, verify /usr/bin/gcc --version, git pull --ff-only origin main, GOPROXY=off GOTOOLCHAIN=local go test -v ./..., then repeat existing trusted positive Rust fixture and negative E0308 fixture. Missing GCC is BLOCKED rather than a request to install additional packages. Student execution remains disabled.
+
+## Owner Rust link PASS; trusted Go adapter pilot
+
+Owner confirms 26/26 automated tests PASS after fedea7d180c3c1e5b9a12d562436b89fad4c2878. GCC 13.3.0 available; valid Rust source now PASS stdout 55 newline, empty stderr, service_inactive=true. Prior negative E0308 check passed before linker correction. Seven trusted language pilots owner-verified.
+
+New Go mode chooses fixed /usr/local/go/bin/go or /usr/bin/go, using only existing read-only /usr mount. No home mount or auto-download. Single staged main.go; GOENV=off, GOTOOLCHAIN=local, GOPROXY=off, GOSUMDB=off, GO111MODULE=off, CGO_ENABLED=0, GOMAXPROCS=1, GOTELEMETRY=off, private cache and work directory, go build -p=1 -trimpath -buildvcs=false -ldflags=-s -w; exec only on successful build. Go-specific provisional memory/admission 512 MiB, 45s service/52s wrapper, 128 MiB tmpfs and 32 MiB file limit; one CPU equivalent, 32 tasks, no swap, 16 KiB per output stream unchanged. Other adapter limits unchanged. At least 1024 MiB estimated available host RAM required. No module downloads, cgo, shared cache, full Go project support, arbitrary student code or Studio endpoint. No new package or OS changes.
+
+Container Go 1.23.2, fresh private cache fmt sample: output 55, GNU time peak RSS 235304 KiB, 7.93s elapsed, cache 30 MiB after build. Not process-tree aggregate, peak storage, or isolated/owner measurement. Exact new helper/test files tested standalone with reproduced installed() dependency: 1 test PASS (0.002s), vet PASS. Embedded Go dispatch syntax and real Go compiler positive/negative branch tests PASS with disposable redirected paths, outside sandbox. Full repository integration tests, live isolation, and owner performance not verified here. From runtime/ as normal user, sequentially:
+
+    git pull --ff-only origin main
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+    command -v go
+    go version
+    printf '%s\n' 'package main' 'import "fmt"' 'func main(){s:=0;for i:=1;i<=10;i++{s+=i};fmt.Println(s)}' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted go
+    printf '%s\n' 'package main' 'func main(){var n int = "bad"; _ = n}' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted go
+
+Expected positive stdout 55 newline; negative compiler diagnostic with empty stdout, exit 1; both service_inactive=true. Report missing toolchain or low RAM instead of modifying host policy. Reference: https://pkg.go.dev/cmd/go and https://go.dev/doc/toolchain .
