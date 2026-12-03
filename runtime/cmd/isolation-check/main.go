@@ -91,7 +91,8 @@ func cgroupArgs() []string {
 }
 func main() {
  stress := len(os.Args) == 2 && os.Args[1] == "--enforcement"
- if len(os.Args) != 1 && !stress { os.Exit(2) }
+ lifecycle := len(os.Args) == 2 && os.Args[1] == "--lifecycle"
+ if len(os.Args) != 1 && !stress && !lifecycle { os.Exit(2) }
  results := []result{namespaceCheck(), run("cgroup_limits", "/usr/bin/systemd-run", "CGROUP_OK", cgroupArgs())}
  if results[0].Status == "PASS" && results[1].Status == "PASS" {
   results = append(results, combinedCheck())
@@ -99,6 +100,7 @@ func main() {
   results = append(results, result{"combined", "BLOCKED", "independent preflight did not pass"})
  }
  if stress { results = append(results, enforcementChecks(results)... ) }
+ if lifecycle { results = append(results, lifecycleChecks(results)... ) }
  report := struct { Results []result `json:"results"`; StudentExecution string `json:"student_execution"` }{results, "DISABLED"}
  enc := json.NewEncoder(os.Stdout)
  enc.SetIndent("", "  ")
