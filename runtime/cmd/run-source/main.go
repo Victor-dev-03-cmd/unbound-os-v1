@@ -51,6 +51,11 @@ elif sys.argv[7] == 'typescript':
 elif sys.argv[7] == 'sql':
     with open('/source/main','rb') as f: os.dup2(f.fileno(),0)
     os.execv('/usr/bin/sqlite3', ['sqlite3','-batch','-bail','-safe','-init','/dev/null',':memory:'])
+elif sys.argv[7] == 'cpp':
+    import subprocess
+    result = subprocess.run(['/usr/bin/g++','-std=c++17','-O0','-fdiagnostics-color=never','/source/main.cpp','-o','/tmp/program'], check=False)
+    if result.returncode != 0: sys.exit(1)
+    os.execv('/tmp/program', ['program'])
 else: raise RuntimeError('unknown adapter')`
 
 func readSource(r io.Reader) ([]byte,error) {
@@ -71,9 +76,9 @@ func installed(path string)bool{info,e:=os.Stat(path);return e==nil&&info.Mode()
 func control(args ...string)(string,error){ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel();cmd:=exec.CommandContext(ctx,"/usr/bin/systemctl",append([]string{"--user"},args...)...);cmd.WaitDelay=time.Second;out:=capture{cancel:cancel};cmd.Stdout=&out;cmd.Stderr=io.Discard;e:=cmd.Run();if out.overflow{return "",errors.New("control output exceeded limit")};return out.text(),e}
 func inactive(s string)bool{fields:=map[string]string{};for _,line:=range strings.Split(s,"\n"){k,v,ok:=strings.Cut(line,"=");if ok{fields[k]=v}};return fields["ActiveState"]=="inactive"&&fields["MainPID"]=="0"&&fields["ControlPID"]=="0"&&(fields["LoadState"]=="not-found"||fields["LoadState"]=="loaded")}
 func adapterTool(lang string) string {
- return map[string]string{"python":"/usr/bin/python3","quickjs":"/usr/bin/qjs","tcc":"/usr/bin/tcc","esbuild":"/usr/bin/esbuild","typescript":"/usr/bin/esbuild","sql":"/usr/bin/sqlite3"}[lang]
+ return map[string]string{"python":"/usr/bin/python3","quickjs":"/usr/bin/qjs","tcc":"/usr/bin/tcc","esbuild":"/usr/bin/esbuild","typescript":"/usr/bin/esbuild","sql":"/usr/bin/sqlite3","cpp":"/usr/bin/g++"}[lang]
 }
-func sourceName(lang string) string { if lang=="tcc" {return "main.c"};return "main" }
+func sourceName(lang string) string { if lang=="tcc" {return "main.c"};if lang=="cpp" {return "main.cpp"};return "main" }
 func execute(lang string,src []byte) report {
  if os.Geteuid()==0{return blocked("run as a normal desktop user, never root")}
  tool:=adapterTool(lang)
@@ -95,7 +100,7 @@ func execute(lang string,src []byte) report {
  r.StopVerified=inactive(state);if !r.StopVerified{r.Status="ERROR";r.Detail="service inactive state not confirmed"};return r
 }
 func main(){
- if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --trusted python|quickjs|tcc|esbuild|typescript|sql < trusted-source-file");os.Exit(2)}
+ if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp < trusted-source-file");os.Exit(2)}
  src,e:=readSource(os.Stdin);if e!=nil{fmt.Fprintln(os.Stderr,e);os.Exit(2)}
  r:=execute(os.Args[2],src);enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if enc.Encode(r)!=nil||r.Status!="PASS"{os.Exit(1)}
 }

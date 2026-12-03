@@ -127,3 +127,17 @@ New sql mode uses fixed /usr/bin/sqlite3, staged stdin, -batch -bail -safe -init
 Expected SQL first PASS stdout 55 newline; second ERROR no such table (fresh database). Third expected ERROR with esbuild syntax diagnostic but no Python CalledProcessError traceback. Each should verify service inactive. Use only supplied trusted samples sequentially; no third-party/student code. Missing sqlite3 means BLOCKED, not an installation request. No OS changes.
 
 Linux Go 1.23.2: 24 automated tests PASS (runtime 0.002s, isolation-check 0.005s, run-source 0.002s), race PASS (1.013s, 1.021s, 1.013s), vet/build PASS. Embedded verifier syntax and mocked TypeScript success/failure dispatch checks PASS. Container lacks sqlite3 CLI and live isolation capability; SQL live tests and clean compiler diagnostic pending owner. Same provisional 128 MiB, 32 tasks, 5-second limits. Reference: https://www.sqlite.org/cli.html .
+
+## Trusted C++ adapter pilot
+
+Owner confirms 24/24 automated tests PASS at 63d5c178d6f2813ba15ef970af548eb6bdf87b53; SQL stdout 55 newline; fresh SQL job reports no such table: scores; invalid TypeScript yields clean esbuild diagnostic without Python traceback. All three verify service_inactive=true. Negative tests exit 1 as intended.
+
+New cpp mode stages main.cpp read-only, invokes fixed /usr/bin/g++ with -std=c++17 -O0 -fdiagnostics-color=never and writes executable to private /tmp/program. Executes only on compiler success; compiler failure exits 1 without wrapper traceback. Both stages share existing resource and isolation settings. From runtime/, as regular desktop user, sequentially:
+
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+    printf '%s\n' '#include <iostream>' 'int main() { int sum=0; for(int i=1;i<=10;i++) sum+=i; std::cout << sum << "\n"; }' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted cpp
+    printf '%s\n' 'int main() { return ; }' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted cpp
+
+Expected positive stdout 55 newline, negative compiler diagnostic with empty stdout, both service_inactive=true; missing g++ is BLOCKED. C++17 and -O0 selected for initial learning fixtures, not general C++ compatibility or optimization policy. Existing 128 MiB memory, 32 tasks, 5-second runtime, 8 MiB private tmpfs, 16 KiB output per stream unchanged. Larger C++ builds may exceed budget. No installation, host settings change, project mounts, multi-file builds, or untrusted student code.
+
+Container: 25 automated tests PASS (0.002s/0.003s/0.002s), race PASS (1.009s/1.013s/1.009s), vet/build PASS, Python verifier syntax PASS. Real G++ positive and negative branch tested on trusted samples with only source/output paths redirected to disposable host-container directory; not an isolated run. Positive 55 newline; GNU time maximum RSS 51580 KiB and elapsed 0.34s for this single host-container invocation, not aggregate process-tree memory or owner measurement. Negative exit 1 with compiler error and no traceback. Live isolated C++ acceptance pending owner; container bwrap unavailable. No security certification.

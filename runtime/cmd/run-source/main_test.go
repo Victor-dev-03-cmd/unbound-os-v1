@@ -41,3 +41,15 @@ func TestSQLAdapter(t *testing.T) {
  args:=arguments("test.service","/tmp/private","sql",[]string{"1","2","3","4","5","6"})
  if !slices.Equal(args[len(args)-2:],[]string{"sql","fixed"}) || !slices.Contains(args,"--unshare-net") || !slices.Contains(args,"--property=MemoryMax=128M") {t.Fatal(args)}
 }
+
+func TestCPPAdapter(t *testing.T) {
+ if adapterTool("cpp")!="/usr/bin/g++" || sourceName("cpp")!="main.cpp" {t.Fatal("incorrect C++ adapter mapping")}
+ branch,ok:=strings.CutPrefix(strings.Split(verify,"elif sys.argv[7] == 'cpp':")[1],"\n")
+ if !ok {t.Fatal("missing pipeline")}
+ compile:=strings.Index(branch,"subprocess.run(['/usr/bin/g++','-std=c++17','-O0','-fdiagnostics-color=never','/source/main.cpp','-o','/tmp/program'], check=False)")
+ gate:=strings.Index(branch,"if result.returncode != 0: sys.exit(1)")
+ run:=strings.Index(branch,"os.execv('/tmp/program', ['program'])")
+ if compile<0 || gate<=compile || run<=gate {t.Fatal("compiler failure gate missing")}
+ args:=arguments("test.service","/tmp/private","cpp",[]string{"1","2","3","4","5","6"})
+ if !slices.Equal(args[len(args)-2:],[]string{"cpp","fixed"}) || !slices.Contains(args,"--property=RuntimeMaxSec=5s") || !slices.Contains(args,"--property=MemoryMax=128M") {t.Fatal(args)}
+}
