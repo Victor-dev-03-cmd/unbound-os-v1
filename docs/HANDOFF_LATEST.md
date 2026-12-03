@@ -50,3 +50,16 @@ Owner confirms resource tests 10/10 PASS (0.003s), live host memory total 392488
 ## Combined isolation diagnostic
 
 Owner reactivated Ubuntu's packaged bwrap-userns-restrict profile after rollback and confirmed both independent preflight checks PASS, with kernel.apparmor_restrict_unprivileged_userns=1. No further host policy change needed for this test. The same isolation-check command now attempts a third combined fixed Python diagnostic only when both independent checks pass. It runs bubblewrap within a systemd user transient service, verifies namespace separation, hidden sentinel, read-only /usr, private /tmp, loopback-only interfaces, cgroup settings and zero effective capabilities in the same fixture. Read-only /sys/fs/cgroup mount is diagnostic-only, not a student runtime mount. 13 tests, vet and build pass in Linux Go 1.23.2. Container independent probes MISSING/BLOCKED, combined correctly BLOCKED, exit 1; owner combined live test pending. No stress enforcement or cleanup validation, no student code, no new packages or security changes. Student execution remains DISABLED even if all three pass.
+
+## Opt-in actual limit enforcement diagnostics
+
+Owner confirms all 13 tests pass and all three combined preflight checks PASS on Ubuntu 24.04. AppArmor profile remains loaded. Student execution remains disabled.
+
+From runtime/, run after saving other work:
+
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+    GOPROXY=off GOTOOLCHAIN=local go run ./cmd/isolation-check --enforcement
+
+The optional flag runs two additional trusted fixed fixtures only after all three preflights PASS and fresh advisory host-memory admission succeeds. Memory fixture verifies 128 MiB cgroup limit, refuses low finite ancestor memory headroom, then attempts a bounded 160 MiB allocation in one disposable child with raised OOM score. Expected: kernel SIGKILL of that child and increased memory.events.local oom_kill, with OOMPolicy=continue. This intentionally causes a test-local OOM event and may add a kernel log entry; no student code or actual project data. If it fails, task fixture is blocked. Task fixture attempts at most 32 forks under TasksMax=32, verifies EAGAIN and pids.events max increment, terminates and reaps its own children, verifies their PID paths absent. Each runs in a separate transient unit with existing 8s runtime and 128 MiB memory limits. These are finite diagnostics, not production sandboxing; advisory headroom and ancestor checks are not guarantees against concurrent host pressure. No changes to host security policy or package installation. No arbitrary student code. Full CPU throttling, timeout/cgroup-wide cleanup and production isolation remain pending. The original command without the flag stays non-stress.
+
+Container Go 1.23.2: 15 tests pass (runtime 0.002s, isolation-check 0.002s), race PASS (1.042s and 1.008s), vet/build PASS. Container bwrap absent and systemd user bus unavailable; --enforcement exits 1 with both new probes BLOCKED and student_execution DISABLED. Actual enforcement pending owner validation.
