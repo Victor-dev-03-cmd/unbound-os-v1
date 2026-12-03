@@ -105,6 +105,6 @@ func main(){
  l,e:=net.Listen("tcp4",address(*port));if e!=nil{log.Fatal(e)};defer l.Close()
  r:=collect(*core,*sp,*mp,*bin,*dir,t,*runDemo);r.Projects=*enableProjects;for _,v:=range r.Cards{log.Printf("%s: %s — %s",v.Name,v.Status,v.Detail)}
  var h http.Handler=handler(address(*port),r)
- if *enableProjects { pm,err:=newProjects(address(*port),cliProjects{*bin,*dir});if err!=nil{log.Fatal(err)};h=projectRoutes(h,pm) }
+ if *enableProjects { pm,err:=newProjects(address(*port),cliProjects{*bin,*dir});if err!=nil{log.Fatal(err)};pm.sourceRoot=filepath.Join(*dir,"studio");h=projectRoutes(h,pm) }
  log.Printf("UNBOUND Workspace: http://%s",address(*port));s:=&http.Server{Handler:h,ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,WriteTimeout:10*time.Second,IdleTimeout:5*time.Second,MaxHeaderBytes:8192};log.Fatal(s.Serve(l))
 }

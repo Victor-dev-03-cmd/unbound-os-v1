@@ -2,7 +2,7 @@
 
 Project: UNBOUND OS
 Founding date: 2026-12-03 (Asia/Colombo)
-Milestone: UNB-02 — interactive project registry preview
+Milestone: UNB-02 — Studio source editor preview
 
 Original genesis commit verified on GitHub main; remote founding tag still unverified. GitHub is a mirror, not a runtime dependency.
 
@@ -18,8 +18,10 @@ Scoped Auth: six new tests for user/session/purpose binding and bounded issuance
 
 Workspace: standalone local diagnostic dashboard on port 7074. Core health, Base test project count, protected Mail count and optional synthetic scoped OTP roundtrip/replay rejection. Container tests (3), race, vet/build and live four-module integration PASS. Snapshot only; no IDE, account system or live monitoring. Owner terminal and screenshot confirm all four PASS cards at 2026-12-04 00:44:19 Asia/Colombo, including end-to-end synthetic OTP and replay rejection. See workspace/README.md.
 
-Workspace now has opt-in --enable-projects, GET/POST /projects, same-origin/CSRF protection, names only, 128-entry UI cap. Exact updated source hashes matched container test files; six tests, race, vet/build pass. HTTP create/list and restart persistence against actual Base binary passed before final same-origin Referrer-Policy adjustment; final automated suite passed. Browser click test blocked by container administrator policy. Owner browser retest pending. No existing data deleted; no real accounts or code execution.
+Workspace now has opt-in --enable-projects, GET/POST /projects, same-origin/CSRF protection, names only, 128-entry UI cap. Exact updated source hashes matched container test files; six tests, race, vet/build pass. HTTP create/list and restart persistence against actual Base binary passed before final same-origin Referrer-Policy adjustment; final automated suite passed. Browser click test blocked by container administrator policy. Owner screenshot confirms browser project creation and two saved records (Science Lab, My First Website). Owner registry restart test not explicitly reported. No existing data deleted; no real accounts or code execution.
 
 Pending: automatic retention, HTTP concurrency limits, stronger local authentication boundary, real account/session identity, real OTP delivery integration, persistent/distributed rate limiting, interactive developer dashboard, Base quotas/recovery, HTTP concurrency hardening, threat model, license and namespace review, sync, localization, physical RSS/2 GiB benchmarks and ISO. No real student data or public exposure. No paid dependencies or mandatory cloud.
 
-Next: verify project creation in owner browser and persistence, then design actual project directories and service lifecycle under documented threat model.
+Studio: opt-in project manager now links to an editor for one index.html per numeric project ID, stored under the chosen Base directory. First save creates private directories/file. Source size limited to 64 KiB; stale-save conflict protection, no HTML execution, no compiler. Nine Workspace tests, race, vet/build and actual Base-backed HTTP save/restart passed in Linux Go 1.23.2. Exact updated source hashes verified. Owner browser editor validation pending.
+
+Next: validate editor on owner PC, design isolated preview and service lifecycle under documented threat model.

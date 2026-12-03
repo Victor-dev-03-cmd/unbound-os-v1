@@ -70,6 +70,7 @@ func validProject(name string) bool {
 
 type projects struct {
 	host, csrf string
+ sourceRoot string
 	store      projectStore
 	slot       chan struct{}
 }
@@ -79,13 +80,14 @@ func newProjects(host string, store projectStore) (*projects, error) {
 	if _, e := rand.Read(raw[:]); e != nil {
 		return nil, e
 	}
-	return &projects{host, hex.EncodeToString(raw[:]), store, make(chan struct{}, 1)}, nil
+	return &projects{host:host, csrf:hex.EncodeToString(raw[:]), store:store, slot:make(chan struct{}, 1)}, nil
 }
 
-var projectPage = template.Must(template.New("projects").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UNBOUND Projects</title><style>body{font:16px system-ui,sans-serif;background:#111820;color:#f0f4f8;margin:0}main{max-width:55rem;margin:2rem auto;padding:1.5rem}a{color:#9de2cc}section{border:1px solid #506171;border-radius:8px;padding:1rem;margin:1rem 0}input,button{font:inherit;padding:.6rem;margin:.4rem 0;max-width:100%}input{box-sizing:border-box;width:100%}button{cursor:pointer}li{padding:.4rem;overflow-wrap:anywhere}</style><main><p><a href="/">UNBOUND Workspace</a></p><h1>Project Manager</h1><p>Local synthetic test projects. Names only; no files or code execution.</p><section><h2>Create project</h2><form method="post" action="/projects"><input type="hidden" name="csrf" value="{{.CSRF}}"><label for="name">Project name</label><input id="name" name="name" maxlength="100" required><button type="submit">Create project</button></form></section><section><h2>Saved projects ({{len .Rows}} / 128)</h2><ul>{{range .Rows}}<li>{{.Name}}</li>{{else}}<li>No projects yet.</li>{{end}}</ul></section></main></html>`))
+var projectPage = template.Must(template.New("projects").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UNBOUND Projects</title><style>body{font:16px system-ui,sans-serif;background:#111820;color:#f0f4f8;margin:0}main{max-width:55rem;margin:2rem auto;padding:1.5rem}a{color:#9de2cc}section{border:1px solid #506171;border-radius:8px;padding:1rem;margin:1rem 0}input,button{font:inherit;padding:.6rem;margin:.4rem 0;max-width:100%}input{box-sizing:border-box;width:100%}button{cursor:pointer}li{padding:.4rem;overflow-wrap:anywhere}</style><main><p><a href="/">UNBOUND Workspace</a></p><h1>Project Manager</h1><p>Local synthetic test projects. Project records and optional source editor. No code execution.</p><section><h2>Create project</h2><form method="post" action="/projects"><input type="hidden" name="csrf" value="{{.CSRF}}"><label for="name">Project name</label><input id="name" name="name" maxlength="100" required><button type="submit">Create project</button></form></section><section><h2>Saved projects ({{len .Rows}} / 128)</h2><ul>{{range .Rows}}<li>{{.Name}} {{if $.Studio}}<a href="/studio?id={{.ID}}">Open editor</a>{{end}}</li>{{else}}<li>No projects yet.</li>{{end}}</ul></section></main></html>`))
 
 func projectRoutes(fallback http.Handler, p *projects) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/studio" && p.sourceRoot != "" { p.studio(w,r); return }
 		if r.URL.Path != "/projects" {
 			fallback.ServeHTTP(w, r)
 			return
@@ -167,5 +169,6 @@ func (p *projects) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = projectPage.Execute(w, struct {
 		CSRF string
 		Rows []project
-	}{p.csrf, rows})
+ Studio bool
+	}{p.csrf, rows, p.sourceRoot!=""})
 }
