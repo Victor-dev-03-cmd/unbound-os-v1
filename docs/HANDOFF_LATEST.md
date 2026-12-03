@@ -2,7 +2,7 @@
 
 Project: UNBOUND OS
 Founding date: 2026-12-03 (Asia/Colombo)
-Milestone: UNB-01 — protected inbox and scoped OTP library
+Milestone: UNB-02 — first integrated diagnostic workspace
 
 Original genesis commit verified on GitHub main; remote founding tag still unverified. GitHub is a mirror, not a runtime dependency.
 
@@ -14,8 +14,10 @@ Auth: standalone development OTP library added; six tests, race test, vet and bu
 
 Mail security update: required private bearer-token file for HTTP inbox access, explicit-confirmation clear-all with persistent SQLite deletion, write-failure protection. Existing schema compatible; old commands require --token-file now. Container Go 1.23.2 / SQLite 3.46.1: 10 tests, race, vet/build and live SMTP/HTTP authorization/clear/restart pass. Owner reports HTTP 401 without token, authorized GET 200, SMTP capture, DELETE 204, GET 200 [] and empty inbox after restart. Physical smoke test passes; owner full automated Mail test log not supplied. Old processes are not modified until restarted. SMTP remains unauthenticated; token does not isolate same-user processes.
 
-Scoped Auth: six new tests for user/session/purpose binding and bounded issuance, local race/vet pass using equivalent reconstructed underlying primitive. Exact new source hashes verified. Full repository suite and owner validation pending. Legacy unscoped API retained for compatibility, not for request handlers. Per-engine limits reset at restart; trusted canonical scope and a single long-lived engine required.
+Scoped Auth: six new tests for user/session/purpose binding and bounded issuance, local race/vet pass using equivalent reconstructed underlying primitive. Exact new source hashes verified. Owner confirmed full exact Auth suite 12/12 PASS (0.006s), race PASS (1.027s), vet without reported errors. Legacy unscoped API retained for compatibility, not for request handlers. Per-engine limits reset at restart; trusted canonical scope and a single long-lived engine required.
 
-Pending: automatic retention, HTTP concurrency limits, stronger local authentication boundary, real account/session identity, OTP delivery integration, persistent/distributed rate limiting, dashboard integration, Base quotas/recovery, HTTP concurrency hardening, threat model, license and namespace review, sync, localization, physical RSS/2 GiB benchmarks and ISO. No real student data or public exposure. No paid dependencies or mandatory cloud.
+Workspace: standalone local diagnostic dashboard on port 7074. Core health, Base test project count, protected Mail count and optional synthetic scoped OTP roundtrip/replay rejection. Container tests (3), race, vet/build and live four-module integration PASS. Snapshot only; no IDE, account system or live monitoring. Owner retest pending. See workspace/README.md.
 
-Next: owner runs full Auth suite; design one local integration boundary for synthetic OTP delivery and developer dashboard.
+Pending: automatic retention, HTTP concurrency limits, stronger local authentication boundary, real account/session identity, real OTP delivery integration, persistent/distributed rate limiting, interactive developer dashboard, Base quotas/recovery, HTTP concurrency hardening, threat model, license and namespace review, sync, localization, physical RSS/2 GiB benchmarks and ISO. No real student data or public exposure. No paid dependencies or mandatory cloud.
+
+Next: validate workspace on owner PC, design interactive developer workspace and service lifecycle under a documented threat model.
