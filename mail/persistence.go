@@ -93,5 +93,5 @@ func openPersistent(dir string) (*inbox,func(),error) {
  }
  if e=s.exec("COMMIT;"); e!=nil { return fail(e) }
  rows,e:=s.load(); if e!=nil { return fail(e) }
- return &inbox{messages:rows,persist:s.insert},s.close,nil
+ return &inbox{messages:rows,persist:s.insert,erase:func() error { return s.exec("DELETE FROM messages;") }},s.close,nil
 }

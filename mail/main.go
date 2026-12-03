@@ -3,6 +3,7 @@ package main
 import (
  "bufio"
  "encoding/json"
+ "crypto/subtle"
  "flag"
  "fmt"
  "io"
@@ -26,6 +27,7 @@ type inbox struct {
  mu sync.Mutex
  messages []message
  persist func(message) error
+ erase func() error
 }
 func (b *inbox) add(m message) bool {
  b.mu.Lock(); defer b.mu.Unlock()
@@ -36,6 +38,12 @@ func (b *inbox) add(m message) bool {
 func (b *inbox) snapshot() []message {
  b.mu.Lock(); defer b.mu.Unlock()
  return append([]message{},b.messages...)
+}
+func (b *inbox) clear() error {
+ b.mu.Lock(); defer b.mu.Unlock()
+ if b.erase != nil { if err:=b.erase(); err!=nil { return err } }
+ b.messages=nil
+ return nil
 }
 func line(r *bufio.Reader) (string,error) {
  v,e := r.ReadSlice('\n')
@@ -95,14 +103,20 @@ func session(c net.Conn,b *inbox) {
   }
  }
 }
-func api(b *inbox,host string) http.Handler {
+func api(b *inbox,host,token string) http.Handler {
  return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request) {
   w.Header().Set("Cache-Control","no-store")
   w.Header().Set("X-Content-Type-Options","nosniff")
   w.Header().Set("Content-Security-Policy","default-src 'none'; frame-ancestors 'none'")
   if r.Host!=host { http.Error(w,"invalid host",403); return }
-  if r.Method!="GET" { w.Header().Set("Allow","GET"); http.Error(w,"method not allowed",405); return }
+  if token=="" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")),[]byte("Bearer "+token))!=1 { w.Header().Set("WWW-Authenticate","Bearer"); http.Error(w,"authorization required",401); return }
   if r.URL.Path!="/api/v1/inbox" { http.NotFound(w,r); return }
+  if r.Method=="DELETE" {
+   if r.Header.Get("X-Unbound-Confirm")!="clear-all" { http.Error(w,"explicit confirmation required",400); return }
+   if err:=b.clear(); err!=nil { http.Error(w,"storage unavailable",503); return }
+   w.WriteHeader(http.StatusNoContent); return
+  }
+  if r.Method!="GET" { w.Header().Set("Allow","GET, DELETE"); http.Error(w,"method not allowed",405); return }
   w.Header().Set("Content-Type","application/json")
   _=json.NewEncoder(w).Encode(b.snapshot())
  })
@@ -111,15 +125,17 @@ func main() {
  smtp:=flag.Int("smtp-port",2525,"loopback SMTP port")
  web:=flag.Int("http-port",7072,"loopback inbox port")
  dataDir:=flag.String("data-dir","","absolute private directory for persistent SQLite inbox (empty = volatile)")
+ tokenFile:=flag.String("token-file","","absolute path to a private 64-hex-character inbox token file (required)")
  flag.Parse()
  if flag.NArg()!=0 || *smtp<1 || *smtp>65535 || *web<1 || *web>65535 || *smtp==*web { log.Fatal("choose distinct valid ports") }
+ token,e:=loadToken(*tokenFile); if e!=nil { log.Fatal(e) }
  addr:=func(p int) string { return fmt.Sprintf("127.0.0.1:%d",p) }
  l,e:=net.Listen("tcp4",addr(*smtp)); if e!=nil { log.Fatal(e) }; defer l.Close()
  h,e:=net.Listen("tcp4",addr(*web)); if e!=nil { log.Fatal(e) }; defer h.Close()
  b:=&inbox{}
  mode:="volatile"
  if *dataDir!="" { var closeStore func(); b,closeStore,e=openPersistent(*dataDir); if e!=nil { log.Fatal(e) }; defer closeStore(); mode="persistent" }
- srv:=&http.Server{Handler:api(b,addr(*web)),ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,WriteTimeout:5*time.Second,IdleTimeout:5*time.Second,MaxHeaderBytes:8192}
+ srv:=&http.Server{Handler:api(b,addr(*web),token),ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,WriteTimeout:5*time.Second,IdleTimeout:5*time.Second,MaxHeaderBytes:8192}
  go func(){ log.Fatal(srv.Serve(h)) }()
  log.Printf("UNBOUND Mail: SMTP %s; inbox http://%s/api/v1/inbox; %s test messages only",addr(*smtp),addr(*web),mode)
  slots:=make(chan struct{},4)

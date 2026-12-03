@@ -23,6 +23,6 @@ func TestLimits(t *testing.T) {
  if _,e:=line(bufio.NewReaderSize(strings.NewReader(strings.Repeat("x",5000)+"\r\n"),4096)); e==nil {t.Fatal("accepted long line")}
 }
 func TestAPI(t *testing.T) {
- b:=&inbox{}; b.add(message{Data:"<script>alert(1)</script>"}); h:=api(b,"127.0.0.1:7072")
- for _,v:=range []struct{method,host,path string; code int}{{"GET","127.0.0.1:7072","/api/v1/inbox",200},{"GET","evil.test","/api/v1/inbox",403},{"POST","127.0.0.1:7072","/api/v1/inbox",405},{"GET","127.0.0.1:7072","/",404}} {w:=httptest.NewRecorder(); h.ServeHTTP(w,httptest.NewRequest(v.method,"http://"+v.host+v.path,nil)); if w.Code!=v.code {t.Fatal(w.Code,v.code)}; if v.code==200 {var m []message; if json.Unmarshal(w.Body.Bytes(),&m)!=nil || len(m)!=1 || w.Header().Get("Content-Type")!="application/json" || strings.Contains(w.Body.String(),"<script>") {t.Fatal(w.Body.String())}}}
+ b:=&inbox{}; b.add(message{Data:"<script>alert(1)</script>"}); h:=api(b,"127.0.0.1:7072","test-token")
+ for _,v:=range []struct{method,host,path string; code int}{{"GET","127.0.0.1:7072","/api/v1/inbox",200},{"GET","evil.test","/api/v1/inbox",403},{"POST","127.0.0.1:7072","/api/v1/inbox",405},{"GET","127.0.0.1:7072","/",404}} {w:=httptest.NewRecorder(); r:=httptest.NewRequest(v.method,"http://"+v.host+v.path,nil); r.Header.Set("Authorization","Bearer test-token"); h.ServeHTTP(w,r); if w.Code!=v.code {t.Fatal(w.Code,v.code)}; if v.code==200 {var m []message; if json.Unmarshal(w.Body.Bytes(),&m)!=nil || len(m)!=1 || w.Header().Get("Content-Type")!="application/json" || strings.Contains(w.Body.String(),"<script>") {t.Fatal(w.Body.String())}}}
 }
