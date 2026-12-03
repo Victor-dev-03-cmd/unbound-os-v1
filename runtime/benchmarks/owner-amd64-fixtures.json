@@ -1,0 +1,111 @@
+{
+  "os": "linux",
+  "arch": "amd64",
+  "logical_cpus": 4,
+  "results": [
+    {
+      "id": "python",
+      "status": "PASS",
+      "samples": [
+        {
+          "peak_rss_kib": 8588,
+          "user_seconds": 0.02,
+          "system_seconds": 0.01,
+          "wall_ms_including_time_wrapper": 50.783827
+        },
+        {
+          "peak_rss_kib": 8588,
+          "user_seconds": 0,
+          "system_seconds": 0,
+          "wall_ms_including_time_wrapper": 18.046838
+        },
+        {
+          "peak_rss_kib": 8440,
+          "user_seconds": 0.01,
+          "system_seconds": 0,
+          "wall_ms_including_time_wrapper": 17.669544
+        }
+      ],
+      "median_peak_rss_kib": 8588,
+      "median_wall_ms": 18.046838
+    },
+    {
+      "id": "quickjs",
+      "status": "PASS",
+      "samples": [
+        {
+          "peak_rss_kib": 2860,
+          "user_seconds": 0,
+          "system_seconds": 0,
+          "wall_ms_including_time_wrapper": 9.447435
+        },
+        {
+          "peak_rss_kib": 2876,
+          "user_seconds": 0,
+          "system_seconds": 0,
+          "wall_ms_including_time_wrapper": 3.38606
+        },
+        {
+          "peak_rss_kib": 2832,
+          "user_seconds": 0,
+          "system_seconds": 0,
+          "wall_ms_including_time_wrapper": 3.514885
+        }
+      ],
+      "median_peak_rss_kib": 2860,
+      "median_wall_ms": 3.514885
+    },
+    {
+      "id": "tcc",
+      "status": "PASS",
+      "samples": [
+        {
+          "peak_rss_kib": 2520,
+          "user_seconds": 0,
+          "system_seconds": 0,
+          "wall_ms_including_time_wrapper": 15.75434
+        },
+        {
+          "peak_rss_kib": 2756,
+          "user_seconds": 0,
+          "system_seconds": 0,
+          "wall_ms_including_time_wrapper": 6.420161
+        },
+        {
+          "peak_rss_kib": 2692,
+          "user_seconds": 0,
+          "system_seconds": 0,
+          "wall_ms_including_time_wrapper": 6.357228
+        }
+      ],
+      "median_peak_rss_kib": 2692,
+      "median_wall_ms": 6.420161
+    },
+    {
+      "id": "esbuild",
+      "status": "PASS",
+      "samples": [
+        {
+          "peak_rss_kib": 11260,
+          "user_seconds": 0.01,
+          "system_seconds": 0.01,
+          "wall_ms_including_time_wrapper": 75.758048
+        },
+        {
+          "peak_rss_kib": 11328,
+          "user_seconds": 0.01,
+          "system_seconds": 0.01,
+          "wall_ms_including_time_wrapper": 26.384847
+        },
+        {
+          "peak_rss_kib": 11072,
+          "user_seconds": 0.01,
+          "system_seconds": 0.01,
+          "wall_ms_including_time_wrapper": 25.661806
+        }
+      ],
+      "median_peak_rss_kib": 11260,
+      "median_wall_ms": 26.384847
+    }
+  ]
+}
