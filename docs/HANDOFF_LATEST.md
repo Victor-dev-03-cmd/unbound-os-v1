@@ -2,7 +2,7 @@
 
 Project: UNBOUND OS
 Founding date: 2026-12-03 (Asia/Colombo)
-Milestone: UNB-02 — restricted saved-source preview
+Milestone: UNB-03 — persistent workspace migration
 
 Original genesis commit verified on GitHub main; remote founding tag still unverified. GitHub is a mirror, not a runtime dependency.
 
@@ -26,7 +26,7 @@ Studio: opt-in project manager now links to an editor for one index.html per num
 
 Preview: restricted static HTML and inline CSS, reconstructed allowlist, sandboxed iframe and restrictive CSP, no active links/forms/scripts/remote assets. 12 Workspace tests, race, vet/build and actual Base-backed HTTP wrapper/content 200 with original source unchanged pass in Linux Go 1.23.2. Exact updated hashes checked. Chromium timed out in container; owner screenshot confirms visible headings, paragraphs and saved-source rendering. Owner added two buttons, which rendered as plain text because button was excluded. Browser sandbox policy enforcement has not been independently verified. Not a full HTML5 renderer or production security boundary.
 
-Preview correction: buttons now rendered as disabled type=button visual controls; no event or form attributes accepted. 13 Workspace tests PASS (0.011s), race PASS (1.071s), vet/build pass in Linux Go 1.23.2. Owner retest pending. No source changes on owner PC.
+Preview correction: buttons now rendered as disabled type=button visual controls; no event or form attributes accepted. 13 Workspace tests PASS (0.011s), race PASS (1.071s), vet/build pass in Linux Go 1.23.2. Owner confirms buttons now display correctly. No source changes on owner PC.
 
-Next: verify visual buttons; prioritize functional foundations and durable workspace storage, multi-file editing, controlled execution, and publishing before professional editor UI design. Dedicated lightweight browser using an established maintained engine remains planned, not implemented.
+Migration: new Python standard-library copy tool for stopped schema-1 Base/Studio workspace to unique private home data directory. Original retained, database backup integrity/rows and source bytes verified, unsafe paths/sidecars/unknown files rejected. Five tests and real Base executable smoke test passed in container Python 3.13.5. Owner migration pending. Language adapter design contract documented; no executable adapters or plugin loading implemented. Next: validate owner migration, multi-file filesystem, adapter discovery, isolated execution before professional design.
 
