@@ -144,3 +144,20 @@ New cpp mode stages main.cpp read-only, invokes fixed /usr/bin/g++ with -std=c++
 Expected positive stdout 55 newline, negative compiler diagnostic with empty stdout, both service_inactive=true; missing g++ is BLOCKED. C++17 and -O0 selected for initial learning fixtures, not general C++ compatibility or optimization policy. Existing 128 MiB memory, 32 tasks, 5-second runtime, 8 MiB private tmpfs, 16 KiB output per stream unchanged. Larger C++ builds may exceed budget. No installation, host settings change, project mounts, multi-file builds, or untrusted student code.
 
 Container: 25 automated tests PASS (0.002s/0.003s/0.002s), race PASS (1.009s/1.013s/1.009s), vet/build PASS, Python verifier syntax PASS. Real G++ positive and negative branch tested on trusted samples with only source/output paths redirected to disposable host-container directory; not an isolated run. Positive 55 newline; GNU time maximum RSS 51580 KiB and elapsed 0.34s for this single host-container invocation, not aggregate process-tree memory or owner measurement. Negative exit 1 with compiler error and no traceback. Live isolated C++ acceptance pending owner; container bwrap unavailable. No security certification.
+
+## Trusted Rust compiler adapter pilot
+
+Owner confirms 25/25 automated tests PASS at 5479cc03498802bd548438c1e221edf084680950; C++ compile-and-run stdout 55 newline, invalid C++ compiler diagnostic, empty stdout, both service_inactive=true. Six language pilots now owner-verified.
+
+New rust mode invokes fixed distro /usr/bin/rustc on staged read-only main.rs, edition 2021, opt-level=0, debuginfo=0, codegen-units=1, no Cargo or dependency downloads, executable in private /tmp. Compile failure exits 1 without wrapper traceback; native executable is dispatched only after successful compilation. Single codegen unit limits codegen parallelism but does not guarantee low memory. Rust-specific provisional limits: 512 MiB MemoryMax and matching advisory admission budget, 15s RuntimeMaxSec, 22s wrapper deadline, 32 MiB private tmpfs, 16 MiB per-file limit; same one CPU equivalent, 32 tasks, no swap, 16 KiB per-stream capture. All prior adapter settings unchanged (regression test). 512 MiB system headroom policy remains, so Rust admission requires at least 1024 MiB available host RAM; DENY/BLOCKED under low memory is correct. These limits are not measured Rust memory consumption. No fallback to rustup home directories or host execution.
+
+From runtime/, regular user, sequentially:
+
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+    /usr/bin/rustc --version
+    printf '%s\n' 'fn main() { let sum: i32 = (1..=10).sum(); println!("{}", sum); }' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted rust
+    printf '%s\n' 'fn main() { let n: i32 = "bad"; }' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted rust
+
+Expected positive 55 newline, negative compiler type diagnostic, both service_inactive=true. Missing distro rustc, insufficient RAM, toolchain incompatibility or compiler resource failure must be reported; do not silently install or enlarge budgets. No security changes, packages or new runtime exposure. Only supplied trusted examples. No arbitrary student code or Studio integration.
+
+Linux container Go 1.23.2: 26 tests PASS (runtime 0.002s, isolation-check 0.008s, run-source 0.003s), race PASS (1.016s/1.025s/1.058s), vet/build PASS, embedded Python syntax and mocked Rust success/failure dispatch PASS. Container rustc absent; no actual Rust compilation or live isolation tested here. Owner positive/negative acceptance and actual resource feasibility pending. Reference: https://doc.rust-lang.org/rustc/codegen-options/index.html .

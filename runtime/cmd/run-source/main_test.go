@@ -5,6 +5,7 @@ import (
  "slices"
  "strings"
  "testing"
+ "time"
 )
 func TestSourceLimit(t *testing.T){for _,s:=range []string{"", "\x00", "\xff",strings.Repeat("x",sourceLimit+1)}{if _,e:=readSource(strings.NewReader(s));e==nil{t.Fatal("invalid source accepted")}};if b,e:=readSource(strings.NewReader(strings.Repeat("x",sourceLimit)));e!=nil||len(b)!=sourceLimit{t.Fatal(e)}}
 func TestRunnerArguments(t *testing.T){a:=arguments("test.service","/tmp/private","quickjs",[]string{"1","2","3","4","5","6"});for _,v:=range []string{"--disable-userns","--unshare-net","--remount-ro","--clearenv","--expand-environment=no","--property=MemoryMax=128M","--property=MemorySwapMax=0","--property=TasksMax=32","--property=RuntimeMaxSec=5s","--property=KillMode=control-group","8388608"}{if !slices.Contains(a,v){t.Fatal(v)}};for _,v:=range []string{"--share-net","/sys/fs/cgroup","/run/user","--bind"}{if slices.Contains(a,v){t.Fatal(v)}};if !slices.Equal(a[len(a)-2:],[]string{"quickjs","fixed"}){t.Fatal(a)}}
@@ -52,4 +53,22 @@ func TestCPPAdapter(t *testing.T) {
  if compile<0 || gate<=compile || run<=gate {t.Fatal("compiler failure gate missing")}
  args:=arguments("test.service","/tmp/private","cpp",[]string{"1","2","3","4","5","6"})
  if !slices.Equal(args[len(args)-2:],[]string{"cpp","fixed"}) || !slices.Contains(args,"--property=RuntimeMaxSec=5s") || !slices.Contains(args,"--property=MemoryMax=128M") {t.Fatal(args)}
+}
+
+func TestRustAdapter(t *testing.T) {
+ if adapterTool("rust")!="/usr/bin/rustc" || sourceName("rust")!="main.rs" {t.Fatal("incorrect Rust mapping")}
+ if budgetKiB("rust")!=512*1024 || wrapperTimeout("rust")!=22*time.Second {t.Fatal("Rust budget")}
+ branch:=strings.SplitN(verify,"elif sys.argv[7] == 'rust':",2)
+ if len(branch)!=2 {t.Fatal("missing Rust branch")}
+ compile:=strings.Index(branch[1],"subprocess.run(['/usr/bin/rustc','--edition=2021','--color=never','-C','opt-level=0','-C','debuginfo=0','-C','codegen-units=1','/source/main.rs','-o','/tmp/program'], check=False)")
+ gate:=strings.Index(branch[1],"if result.returncode != 0: sys.exit(1)")
+ run:=strings.Index(branch[1],"os.execv('/tmp/program', ['program'])")
+ if compile<0 || gate<=compile || run<=gate {t.Fatal("compile failure gate missing")}
+ a:=arguments("test.service","/tmp/private","rust",[]string{"1","2","3","4","5","6"})
+ for _,v:=range []string{"--property=MemoryMax=512M","--property=RuntimeMaxSec=15s","--property=LimitFSIZE=16M","33554432","--property=TasksMax=32","--property=MemorySwapMax=0","--unshare-net"}{if !slices.Contains(a,v){t.Fatal(v)}}
+ for _,id:=range []string{"python","quickjs","tcc","esbuild","typescript","sql","cpp"} {
+  if budgetKiB(id)!=128*1024 || wrapperTimeout(id)!=12*time.Second {t.Fatal(id)}
+  a:=arguments("test.service","/tmp/private",id,nil)
+  for _,v:=range []string{"--property=MemoryMax=128M","--property=RuntimeMaxSec=5s","--property=LimitFSIZE=8M","8388608"}{if !slices.Contains(a,v){t.Fatal(id,v)}}
+ }
 }
