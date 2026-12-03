@@ -2,7 +2,7 @@
 
 Project: UNBOUND OS
 Founding date: 2026-12-03 (Asia/Colombo)
-Milestone: UNB-02 — first integrated diagnostic workspace
+Milestone: UNB-02 — interactive project registry preview
 
 Original genesis commit verified on GitHub main; remote founding tag still unverified. GitHub is a mirror, not a runtime dependency.
 
@@ -16,8 +16,10 @@ Mail security update: required private bearer-token file for HTTP inbox access, 
 
 Scoped Auth: six new tests for user/session/purpose binding and bounded issuance, local race/vet pass using equivalent reconstructed underlying primitive. Exact new source hashes verified. Owner confirmed full exact Auth suite 12/12 PASS (0.006s), race PASS (1.027s), vet without reported errors. Legacy unscoped API retained for compatibility, not for request handlers. Per-engine limits reset at restart; trusted canonical scope and a single long-lived engine required.
 
-Workspace: standalone local diagnostic dashboard on port 7074. Core health, Base test project count, protected Mail count and optional synthetic scoped OTP roundtrip/replay rejection. Container tests (3), race, vet/build and live four-module integration PASS. Snapshot only; no IDE, account system or live monitoring. Owner retest pending. See workspace/README.md.
+Workspace: standalone local diagnostic dashboard on port 7074. Core health, Base test project count, protected Mail count and optional synthetic scoped OTP roundtrip/replay rejection. Container tests (3), race, vet/build and live four-module integration PASS. Snapshot only; no IDE, account system or live monitoring. Owner terminal and screenshot confirm all four PASS cards at 2026-12-04 00:44:19 Asia/Colombo, including end-to-end synthetic OTP and replay rejection. See workspace/README.md.
+
+Workspace now has opt-in --enable-projects, GET/POST /projects, same-origin/CSRF protection, names only, 128-entry UI cap. Exact updated source hashes matched container test files; six tests, race, vet/build pass. HTTP create/list and restart persistence against actual Base binary passed before final same-origin Referrer-Policy adjustment; final automated suite passed. Browser click test blocked by container administrator policy. Owner browser retest pending. No existing data deleted; no real accounts or code execution.
 
 Pending: automatic retention, HTTP concurrency limits, stronger local authentication boundary, real account/session identity, real OTP delivery integration, persistent/distributed rate limiting, interactive developer dashboard, Base quotas/recovery, HTTP concurrency hardening, threat model, license and namespace review, sync, localization, physical RSS/2 GiB benchmarks and ISO. No real student data or public exposure. No paid dependencies or mandatory cloud.
 
-Next: validate workspace on owner PC, design interactive developer workspace and service lifecycle under a documented threat model.
+Next: verify project creation in owner browser and persistence, then design actual project directories and service lifecycle under documented threat model.

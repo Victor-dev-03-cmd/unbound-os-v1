@@ -25,7 +25,7 @@ import (
 )
 
 type card struct { Name, Status, Detail string }
-type report struct { Time string; Cards []card }
+type report struct { Time string; Cards []card; Projects bool `json:"Projects,omitempty"` }
 type mail struct { From, To, Data string }
 const maxResponse = 2 * 1024 * 1024
 
@@ -88,7 +88,7 @@ func collect(core,sp,mp int,bin,dir,t string,runDemo bool) report {
  if !runDemo{add("Auth","SKIP","Synthetic OTP demo not requested")}else if demo(c,sp,mp,t)==nil{add("Auth","PASS","Scoped OTP sent, retrieved, verified; replay rejected")}else{add("Auth","CHECK","Synthetic OTP workflow failed; check test services and inbox capacity")}
  return r
 }
-var page=template.Must(template.New("dashboard").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UNBOUND Workspace</title><style>body{font:16px system-ui,sans-serif;background:#111820;color:#f0f4f8;margin:0}main{max-width:60rem;margin:2rem auto;padding:1.5rem}h1{letter-spacing:.12em}p{color:#b7c4d0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}section{border:1px solid #506171;border-radius:8px;padding:1rem}strong{color:#9de2cc}footer{margin-top:2rem;color:#b7c4d0}</style><main><h1>UNBOUND</h1><p>Developer Workspace | Human Potential. Unrestricted.</p><h2>Startup diagnostics</h2><p>Snapshot: {{.Time}}. Restart to refresh. Synthetic test data only.</p><div class="grid">{{range .Cards}}<section><h2>{{.Name}}</h2><strong>{{.Status}}</strong><p>{{.Detail}}</p></section>{{end}}</div><footer>Local-only diagnostic preview. No accounts, real OTP delivery or IDE yet.</footer></main></html>`))
+var page=template.Must(template.New("dashboard").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UNBOUND Workspace</title><style>body{font:16px system-ui,sans-serif;background:#111820;color:#f0f4f8;margin:0}main{max-width:60rem;margin:2rem auto;padding:1.5rem}h1{letter-spacing:.12em}p{color:#b7c4d0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}section{border:1px solid #506171;border-radius:8px;padding:1rem}strong{color:#9de2cc}footer{margin-top:2rem;color:#b7c4d0}</style><main><h1>UNBOUND</h1><p>Developer Workspace | Human Potential. Unrestricted.</p><h2>Startup diagnostics</h2><p>Snapshot: {{.Time}}. Restart to refresh. Synthetic test data only.</p><div class="grid">{{range .Cards}}<section><h2>{{.Name}}</h2><strong>{{.Status}}</strong><p>{{.Detail}}</p></section>{{end}}</div>{{if .Projects}}<p><a style="color:#9de2cc" href="/projects">Open Project Manager</a></p>{{end}}<footer>Local-only diagnostic preview. No accounts, real OTP delivery or IDE yet.</footer></main></html>`))
 func handler(host string,r report) http.Handler {
  return http.HandlerFunc(func(w http.ResponseWriter,q *http.Request){
   w.Header().Set("Cache-Control","no-store"); w.Header().Set("X-Content-Type-Options","nosniff"); w.Header().Set("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
@@ -99,9 +99,12 @@ func handler(host string,r report) http.Handler {
 }
 func main(){
  port:=flag.Int("port",7074,"workspace loopback port"); core:=flag.Int("core-port",7071,"Core loopback port"); sp:=flag.Int("smtp-port",2526,"test SMTP port"); mp:=flag.Int("mail-port",7073,"protected test inbox port"); bin:=flag.String("base-bin","","absolute Base executable path"); dir:=flag.String("base-dir","","absolute disposable Base directory"); tf:=flag.String("mail-token-file","","absolute private token path"); runDemo:=flag.Bool("demo-otp",false,"send one synthetic OTP at startup to disposable inbox")
+ enableProjects:=flag.Bool("enable-projects",false,"enable synthetic project creation in the specified disposable Base directory")
  flag.Parse(); seen:=map[int]bool{};for _,p:=range []int{*port,*core,*sp,*mp}{if p<1||p>65535||seen[p]{log.Fatal("use distinct valid ports")};seen[p]=true};if flag.NArg()!=0{log.Fatal("unexpected arguments")}
  t,e:=token(*tf);if e!=nil{log.Fatal("token file unavailable or invalid")}; if !filepath.IsAbs(*bin)||!filepath.IsAbs(*dir){log.Fatal("absolute Base executable and disposable directory required")}
  l,e:=net.Listen("tcp4",address(*port));if e!=nil{log.Fatal(e)};defer l.Close()
- r:=collect(*core,*sp,*mp,*bin,*dir,t,*runDemo);for _,v:=range r.Cards{log.Printf("%s: %s — %s",v.Name,v.Status,v.Detail)}
- log.Printf("UNBOUND Workspace: http://%s",address(*port));s:=&http.Server{Handler:handler(address(*port),r),ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,WriteTimeout:5*time.Second,IdleTimeout:5*time.Second,MaxHeaderBytes:8192};log.Fatal(s.Serve(l))
+ r:=collect(*core,*sp,*mp,*bin,*dir,t,*runDemo);r.Projects=*enableProjects;for _,v:=range r.Cards{log.Printf("%s: %s — %s",v.Name,v.Status,v.Detail)}
+ var h http.Handler=handler(address(*port),r)
+ if *enableProjects { pm,err:=newProjects(address(*port),cliProjects{*bin,*dir});if err!=nil{log.Fatal(err)};h=projectRoutes(h,pm) }
+ log.Printf("UNBOUND Workspace: http://%s",address(*port));s:=&http.Server{Handler:h,ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,WriteTimeout:10*time.Second,IdleTimeout:5*time.Second,MaxHeaderBytes:8192};log.Fatal(s.Serve(l))
 }
