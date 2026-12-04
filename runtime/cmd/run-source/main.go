@@ -132,7 +132,11 @@ func execute(lang string,src []byte) report {
  if e=lease.clear();e!=nil{r.Status="ERROR";r.Detail="cannot clear pending record; inspect before retrying"};return r
 }
 func main(){
- if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp|rust|go|java|php < trusted-source-file");os.Exit(2)}
+ if len(os.Args)==2 && os.Args[1]=="--inspect-pending" {
+  r:=inspectLocalPending();enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ")
+  if enc.Encode(r)!=nil || r.Status!="CLEAR"{os.Exit(1)};return
+ }
+ if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --inspect-pending OR run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp|rust|go|java|php < trusted-source-file");os.Exit(2)}
  src,e:=readSource(os.Stdin);if e!=nil{fmt.Fprintln(os.Stderr,e);os.Exit(2)}
  r:=execute(os.Args[2],src);enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if enc.Encode(r)!=nil||r.Status!="PASS"{os.Exit(1)}
 }

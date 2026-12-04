@@ -20,6 +20,16 @@ func lockInDirectory(dir string, uid uint32) (func(), error) {
 }
 
 func openJobLease(dir string, uid uint32) (*jobLease, error) {
+ lease,err:=openLockedJob(dir,uid,false);if err!=nil{return nil,err}
+ info,err:=lease.file.Stat()
+ if err!=nil || info.Size()!=0 {lease.close();return nil,errors.New("previous UNBOUND job has an unresolved pending record; inspect before recovery")}
+ return lease,nil
+}
+
+var errNoJobRecord=errors.New("no job record")
+
+// Inspection uses the same exclusive lock, but never creates or writes a file.
+func openLockedJob(dir string, uid uint32, inspect bool) (*jobLease, error) {
  d, err := syscall.Open(dir, syscall.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0)
  if err != nil {return nil, errors.New("private runtime directory unavailable")}
  defer syscall.Close(d)
@@ -27,7 +37,10 @@ func openJobLease(dir string, uid uint32) (*jobLease, error) {
  if err = syscall.Fstat(d, &st); err != nil || st.Uid != uid || st.Mode&0777 != 0700 {
   return nil, errors.New("runtime directory must be owned by the operator with mode 0700")
  }
- fd, err := syscall.Openat(d, "unbound-source.lock", syscall.O_RDWR|syscall.O_CREAT|syscall.O_NOFOLLOW|syscall.O_CLOEXEC|syscall.O_NONBLOCK, 0600)
+ flags:=syscall.O_NOFOLLOW|syscall.O_CLOEXEC|syscall.O_NONBLOCK
+ if inspect {flags|=syscall.O_RDONLY} else {flags|=syscall.O_RDWR|syscall.O_CREAT}
+ fd, err := syscall.Openat(d, "unbound-source.lock", flags, 0600)
+ if inspect && errors.Is(err,syscall.ENOENT) {return nil,errNoJobRecord}
  if err != nil {return nil, errors.New("cannot open private job lock")}
  if err = syscall.Fstat(fd, &st); err != nil || st.Mode&syscall.S_IFMT != syscall.S_IFREG || st.Uid != uid || st.Mode&0777 != 0600 || st.Nlink != 1 {
   syscall.Close(fd)
@@ -39,10 +52,7 @@ func openJobLease(dir string, uid uint32) (*jobLease, error) {
   return nil, errors.New("cannot acquire job lock")
  }
  // Never unlink: separate processes must continue to lock the same inode.
- lease:=&jobLease{file:os.NewFile(uintptr(fd), "unbound-source.lock")}
- info,err:=lease.file.Stat()
- if err!=nil || info.Size()!=0 {lease.close();return nil,errors.New("previous UNBOUND job has an unresolved pending record; inspect before recovery")}
- return lease,nil
+ return &jobLease{file:os.NewFile(uintptr(fd), "unbound-source.lock")},nil
 }
 
 var jobUnitPattern=regexp.MustCompile(`^unbound-source-[0-9a-f]{32}\.service$`)

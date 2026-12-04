@@ -254,3 +254,17 @@ Container Go 1.23.2 exact job_lock.go and job_lock_test.go: four tests PASS (0.0
     python3 -B acceptance.py
 
 Expected 34 Go tests and 20 live acceptance checks. If unresolved pending record, stop and report; do not alter permissions or lock contents. No packages or host policy changes.
+
+## Owner pending-job regression PASS; read-only pending inspection
+
+Owner confirms all 34 Go tests PASS at ce234ec70ac04e9f1795e8999b5c706d624026ab (run-source 0.013s), with 20/20 live acceptance checks. No regressions observed. New run-source --inspect-pending mode uses the same private-directory and inode checks and nonblocking exclusive lock, opens read-only without creating files, reads a bounded exact unit record, and queries only the recorded unit using systemctl show. CLEAR means absent/empty record at inspection time; PENDING means valid unresolved record retained (including inactive unit); BLOCKED means lock unavailable, malformed record or other preflight failure. Exit 0 only on CLEAR; otherwise exit 1. service_inactive=false in CLEAR means no service was queried, not a running service. No stopping or clearing operations. A snapshot cannot rule out a delayed launch by an orphaned systemd-run process; no automatic recovery implemented. No arbitrary student execution or Studio endpoint. No package, job budget or namespace changes.
+
+Container exact job_lock.go, pending_inspect.go, pending_inspect_test.go tested alongside existing lock tests with reproduced inactive() and unused control() stub. Seven helper tests PASS (0.009s), race PASS (3.039s), vet PASS. Real lock/file tests; injected systemd state responses, no real systemd inspection in container. Full runner integration pending owner. From runtime/ normal desktop user:
+
+    git pull --ff-only origin main
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+    GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --inspect-pending
+    python3 -B acceptance.py
+    GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --inspect-pending
+
+Expected 37 Go tests, CLEAR before and after 20/20 live acceptance. If PENDING/BLOCKED, report without starting acceptance or modifying the file. Live service crash recovery remains unresolved.
