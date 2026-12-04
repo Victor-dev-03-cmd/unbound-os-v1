@@ -229,3 +229,17 @@ New runtime/acceptance.py builds existing runner once in private temporary direc
     python3 -B acceptance.py
 
 Container six Python unit tests PASS (0.002s), py_compile PASS; mock runner verifies 20 sequential cases and immediate stop on failure/block. Mock output is not live acceptance. Actual combined suite pending owner. Existing runner source unchanged. Individual language pilot acceptance already documented. Extended profiles and Studio integration remain planned.
+
+## Unified live acceptance PASS; cooperative cross-process admission
+
+Owner confirms at 8c72f9f9d56ac3b1f268c4628b1f85a7bb295cc2 all six Python acceptance unit tests PASS (0.003s) and the actual sequential 20/20 positive/negative fixture checks PASS across ten primary languages. Mock FAIL/BLOCKED messages during unit tests were expected, not live failures. This completes primary trusted single-file runtime acceptance, not OS completion or hostile-source certification.
+
+New cooperative Linux per-UID flock gate for run-source. Before advisory RAM admission and staging, open the fixed /run/user/<uid> directory with O_NOFOLLOW and require operator ownership and mode 0700. Open relative unbound-source.lock with openat, O_NOFOLLOW/O_CLOEXEC/O_NONBLOCK, require regular file, owner, mode 0600 and single hardlink; acquire exclusive nonblocking flock. Contention returns BLOCKED before service creation. Hold until supervising execute() returns after existing stop/inactive verification. Persistent empty lock file is intentionally not unlinked; no changes to resource budgets or namespace configuration. Not a machine-wide or adversarial gate: cooperating same-UID processes only, lock releases if supervisor dies even if service has not yet stopped; failed cleanup also releases lock. Existing transient service deadlines remain. Not yet safe to expose arbitrary student source through Studio. Other versions/processes can bypass this cooperative gate. Normal desktop /run/user/<uid> required, no permissive fallback.
+
+Container Go 1.23.2 exact helper/test files: two tests PASS (0.011s), race PASS (2.024s), vet PASS. Real separate-process flock contention, subsequent reacquisition, unsafe directory/symlink/hardlink rejection tested. Full repository integration and live regression after gate pending owner; runner integration is two statements before existing memory admission. From runtime/ normal desktop user:
+
+    git pull --ff-only origin main
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+    python3 -B acceptance.py
+
+Expected 32 Go tests and 20/20 live acceptance checks. Do not chmod/delete lock or runtime directory to bypass a BLOCKED result. No new packages, global security settings, or Studio endpoint changes.

@@ -112,6 +112,7 @@ func execute(lang string,src []byte) report {
  if tool==""{return blocked("unknown adapter")};for _,p:=range []string{tool,"/usr/bin/python3","/usr/bin/bwrap","/usr/bin/systemd-run","/usr/bin/systemctl"}{if !installed(p){return blocked("required executable missing: "+filepath.Base(p))}}
  if lang=="typescript" && !installed("/usr/bin/qjs"){return blocked("required executable missing: qjs")}
  if lang=="rust" && !installed("/usr/bin/gcc"){return blocked("required executable missing: gcc (Rust linker driver)")}
+ unlock,e:=acquireJobLock();if e!=nil{return blocked(e.Error())};defer unlock()
  var gate kit.Admission;release,e:=gate.Acquire(budgetKiB(lang),kit.ReadHostMemory);if e!=nil{return blocked(e.Error())};defer release()
  dir,e:=os.MkdirTemp("/tmp","unbound-source-");if e!=nil{return blocked("cannot create staging")};defer os.RemoveAll(dir)
  if e=os.WriteFile(filepath.Join(dir,sourceName(lang)),src,0600);e!=nil{return blocked("cannot stage source")}
