@@ -271,3 +271,20 @@ Container exact job_lock.go, pending_inspect.go, pending_inspect_test.go tested 
     GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --inspect-pending
 
 Expected 37 Go tests, CLEAR before and after 20/20 live acceptance. If PENDING/BLOCKED, report without starting acceptance or modifying the file. Live service crash recovery remains unresolved.
+
+## Owner pending inspection PASS; opt-in Studio fixed runtime diagnostic
+
+Owner confirms 37/37 runtime Go tests PASS at 8ef82c3e0d4d7249b9374c8dbd0c0fe98d379ef5, CLEAR before and after 20/20 live language acceptance checks. CLEAR service_inactive=false means no queried service, not evidence of an active job. Recovery of unresolved records remains deliberately unavailable because a delayed orphan launch cannot yet be excluded.
+
+Workspace adds opt-in --runtime-check-bin ABSOLUTE_TRUSTED_RUN_SOURCE with --enable-projects. The selected operator-trusted executable is resolved at startup, must be regular/executable and not group/other writable; no binary provenance or protection against same-UID replacement. A Studio link opens /runtime-check. GET only displays the built-in Python fixture; POST accepts exactly CSRF field, exact Host/Origin, form MIME, 1024-byte cap, no query, no request-defined source/adapter/arguments/path. One diagnostic request at a time, existing runner's cooperative lock and pending-record behavior unchanged. Fixed stdin print(sum(range(1, 11))) and fixed --trusted python invocation. 35s outer timeout, 40s Workspace write timeout only when enabled (server-wide in opt-in mode), output capture capped at 256 KiB per wrapper stream and parsed guest streams at 16 KiB. Browser disconnect does not cancel supervision. HTML template escapes outputs; no source file or DB writes by the diagnostic. PASS requires exit 0, report PASS, exact 55 newline, empty stderr and service_inactive=true. This is a fixed diagnostic bridge, not editor source execution, arbitrary language selection, safe untrusted-code execution or automated recovery. A wrapper deadline can still leave a pending record; inspect before retrying.
+
+Container exact runtime_check.go and runtime_check_test.go helper tests 3/3 PASS (0.012s), race PASS (1.027s), vet PASS. Real HTTP handler tests and a disposable fake runner subprocess validate arguments/stdin and result handling, not live isolated Python. Output buffer uses a named bytes.Buffer field to prevent promoted ReadFrom bypass of the cap; io.Copy regression tested. Full Workspace integration and actual browser/runner test pending owner. Existing runtime source unchanged. No new packages. From runtime/ with previous Workspace stopped and original private Base/token shell variables available:
+
+    git pull --ff-only origin main
+    RUNTIME_CHECK_DIR=$(mktemp -d)
+    GOPROXY=off GOTOOLCHAIN=local go build -o "$RUNTIME_CHECK_DIR/run-source" ./cmd/run-source
+    cd ../workspace
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+    GOPROXY=off GOTOOLCHAIN=local go run . --base-bin "$(dirname "$NEW_BASE")/unbound-base" --base-dir "$NEW_BASE" --mail-token-file "$TOKEN_FILE" --enable-projects --runtime-check-bin "$RUNTIME_CHECK_DIR/run-source"
+
+Open http://127.0.0.1:7074/runtime-check in local browser; click Run fixed diagnostic, expect PASS, stdout 55, empty stderr, service inactive verified true. Keep existing private workspace directory; do not print token. If CHECK/BLOCKED, report without bypass. Remove temporary diagnostic binary directory only after stopping Workspace, if desired. Extended languages, project execution and controlled recovery remain open.

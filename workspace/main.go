@@ -99,12 +99,15 @@ func handler(host string,r report) http.Handler {
 }
 func main(){
  port:=flag.Int("port",7074,"workspace loopback port"); core:=flag.Int("core-port",7071,"Core loopback port"); sp:=flag.Int("smtp-port",2526,"test SMTP port"); mp:=flag.Int("mail-port",7073,"protected test inbox port"); bin:=flag.String("base-bin","","absolute Base executable path"); dir:=flag.String("base-dir","","absolute disposable Base directory"); tf:=flag.String("mail-token-file","","absolute private token path"); runDemo:=flag.Bool("demo-otp",false,"send one synthetic OTP at startup to disposable inbox")
+ runtimeCheckBin:=flag.String("runtime-check-bin","","absolute trusted run-source executable for fixed runtime diagnostic (opt-in)")
  enableProjects:=flag.Bool("enable-projects",false,"enable synthetic project creation in the specified disposable Base directory")
  flag.Parse(); seen:=map[int]bool{};for _,p:=range []int{*port,*core,*sp,*mp}{if p<1||p>65535||seen[p]{log.Fatal("use distinct valid ports")};seen[p]=true};if flag.NArg()!=0{log.Fatal("unexpected arguments")}
+ runner:="";writeTimeout:=10*time.Second
+ if *runtimeCheckBin!="" {if !*enableProjects{log.Fatal("runtime diagnostic requires --enable-projects")};var err error;runner,err=runtimeCheckBinary(*runtimeCheckBin);if err!=nil{log.Fatal(err)};writeTimeout=40*time.Second}
  t,e:=token(*tf);if e!=nil{log.Fatal("token file unavailable or invalid")}; if !filepath.IsAbs(*bin)||!filepath.IsAbs(*dir){log.Fatal("absolute Base executable and disposable directory required")}
  l,e:=net.Listen("tcp4",address(*port));if e!=nil{log.Fatal(e)};defer l.Close()
  r:=collect(*core,*sp,*mp,*bin,*dir,t,*runDemo);r.Projects=*enableProjects;for _,v:=range r.Cards{log.Printf("%s: %s — %s",v.Name,v.Status,v.Detail)}
  var h http.Handler=handler(address(*port),r)
- if *enableProjects { pm,err:=newProjects(address(*port),cliProjects{*bin,*dir});if err!=nil{log.Fatal(err)};pm.sourceRoot=filepath.Join(*dir,"studio");h=projectRoutes(h,pm) }
- log.Printf("UNBOUND Workspace: http://%s",address(*port));s:=&http.Server{Handler:h,ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,WriteTimeout:10*time.Second,IdleTimeout:5*time.Second,MaxHeaderBytes:8192};log.Fatal(s.Serve(l))
+ if *enableProjects { pm,err:=newProjects(address(*port),cliProjects{*bin,*dir});if err!=nil{log.Fatal(err)};pm.sourceRoot=filepath.Join(*dir,"studio");if runner!=""{pm.runtimeCheck=newRuntimeDiagnostic(pm.host,pm.csrf,runner)};h=projectRoutes(h,pm) }
+ log.Printf("UNBOUND Workspace: http://%s",address(*port));s:=&http.Server{Handler:h,ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,WriteTimeout:writeTimeout,IdleTimeout:5*time.Second,MaxHeaderBytes:8192};log.Fatal(s.Serve(l))
 }

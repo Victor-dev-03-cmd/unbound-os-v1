@@ -71,6 +71,7 @@ func validProject(name string) bool {
 type projects struct {
 	host, csrf string
  sourceRoot string
+ runtimeCheck *runtimeDiagnostic
 	store      projectStore
 	slot       chan struct{}
 }
@@ -87,6 +88,7 @@ var projectPage = template.Must(template.New("projects").Parse(`<!doctype html><
 
 func projectRoutes(fallback http.Handler, p *projects) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/runtime-check" && p.runtimeCheck != nil { p.runtimeCheck.ServeHTTP(w,r); return }
 		if r.URL.Path == "/kits" { p.kits(w,r); return }
 		if r.URL.Path == "/languages" { p.languages(w,r); return }
 		if r.URL.Path == "/files" && p.sourceRoot != "" { p.files(w,r); return }
