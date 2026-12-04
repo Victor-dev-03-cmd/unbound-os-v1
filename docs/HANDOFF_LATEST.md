@@ -305,3 +305,20 @@ Expected 26 Workspace tests. Existing runner is unchanged; reuse the same privat
     GOPROXY=off GOTOOLCHAIN=local go run . --base-bin "$(dirname "$NEW_BASE")/unbound-base" --base-dir "$NEW_BASE" --mail-token-file "$TOKEN_FILE" --enable-projects --runtime-check-bin "$RUNTIME_CHECK_DIR/run-source"
 
 Refresh http://127.0.0.1:7074/runtime-check, select each language and run one at a time. Expect PASS, stdout 55, empty stderr, service inactive verified true. Stop on CHECK/BLOCKED and report. Controlled recovery, hostile-code hardening and actual project execution remain open; no security policy changes.
+
+## Owner ten-language browser acceptance; opt-in trusted saved-file run
+
+Owner submits PASS for Python, JavaScript, C, C++, TypeScript, SQL, Rust, Go, Java and PHP on Studio browser diagnostics at 0ef2762ab1bf076ca11ee859f6ca9f9e870c16d4. This is owner-reported 10/10 browser acceptance of fixed fixtures, not independently observed logs. Latest 26-test Workspace output not supplied; prior 25-test Workspace output verified.
+
+New --enable-trusted-run is separate from --runtime-check-bin and --enable-projects, default off. Only for trusted single-user local operator, never school/shared/public service. The saved file editor links to /trusted-run for supported extensions (.py,.js,.c,.cpp,.ts,.sql,.rs,.go,.java,.php); GET reviews saved source and revision, POST requires exact Host/Origin/CSRF, revision and explicit trust confirmation, fixed query fields and bounded form. Project existence and private file checks via existing loader, SHA-256 revision checked against current snapshot, immutable source copied to existing runner stdin, adapter selected by extension. Unsaved/empty/invalid source, stale revision, extra fields and unsupported files rejected. Existing diagnostic slot shared; existing runner lock, pending record, resource bounds and isolation unchanged. Saved source is not modified. Result supports arbitrary program stdout and stderr, not restricted to 55; fixed diagnostic still checks 55. No project directory mount, dependencies, arguments, stdin beyond source, persistent artifacts, authenticated users or untrusted execution. Java still requires Main class. Confirmation is not an authentication/security boundary: local same-UID processes can make requests; POST refresh may repeat execution. Do not enable for student/untrusted code. Recovery and hostile-code isolation remain unresolved.
+
+Container Go 1.23.2: exact runtime_check.go, trusted_run.go, trusted_run_test.go and prior sample/diagnostic tests, with reproduced validFilename/sourceLimit and injected snapshot callback: six tests PASS (0.065s), race PASS (1.101s), vet PASS. Fake runner confirms non-55 output and source/argument dispatch. Full Workspace integration, real project loader wiring and actual saved-file execution not tested in container; repo clone failed due to unavailable DNS. From workspace/ after Ctrl+C:
+
+    git pull --ff-only origin main &&
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+
+Expected 28 Workspace tests. Restart with same private runner and existing Base/token paths:
+
+    GOPROXY=off GOTOOLCHAIN=local go run . --base-bin "$(dirname "$NEW_BASE")/unbound-base" --base-dir "$NEW_BASE" --mail-token-file "$TOKEN_FILE" --enable-projects --runtime-check-bin "$RUNTIME_CHECK_DIR/run-source" --enable-trusted-run
+
+Open Project Manager, use a new test file trial.py (do not overwrite existing files), save print("UNBOUND Studio", 6 * 7), review trusted saved file, confirm and run. Expected stdout UNBOUND Studio 42 newline, empty stderr, PASS and service inactive verified true. Then test a saved invalid Python revision print(, expect ERROR and syntax diagnostic, with inactive true. Stop on CHECK/BLOCKED, do not bypass pending record. No new dependencies, package or security policy changes.

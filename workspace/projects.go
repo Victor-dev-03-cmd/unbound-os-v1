@@ -72,6 +72,7 @@ type projects struct {
 	host, csrf string
  sourceRoot string
  runtimeCheck *runtimeDiagnostic
+ trustedRun *trustedProjectRunner
 	store      projectStore
 	slot       chan struct{}
 }
@@ -84,10 +85,11 @@ func newProjects(host string, store projectStore) (*projects, error) {
 	return &projects{host:host, csrf:hex.EncodeToString(raw[:]), store:store, slot:make(chan struct{}, 1)}, nil
 }
 
-var projectPage = template.Must(template.New("projects").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UNBOUND Projects</title><style>body{font:16px system-ui,sans-serif;background:#111820;color:#f0f4f8;margin:0}main{max-width:55rem;margin:2rem auto;padding:1.5rem}a{color:#9de2cc}section{border:1px solid #506171;border-radius:8px;padding:1rem;margin:1rem 0}input,button{font:inherit;padding:.6rem;margin:.4rem 0;max-width:100%}input{box-sizing:border-box;width:100%}button{cursor:pointer}li{padding:.4rem;overflow-wrap:anywhere}</style><main><p><a href="/">UNBOUND Workspace</a></p><h1>Project Manager</h1><p>Local synthetic test projects. Project records and optional source editor. No code execution.</p><section><h2>Create project</h2><form method="post" action="/projects"><input type="hidden" name="csrf" value="{{.CSRF}}"><label for="name">Project name</label><input id="name" name="name" maxlength="100" required><button type="submit">Create project</button></form></section><section><h2>Saved projects ({{len .Rows}} / 128)</h2><ul>{{range .Rows}}<li>{{.Name}} {{if $.Studio}}<a href="/studio?id={{.ID}}">Open editor</a>{{end}}</li>{{else}}<li>No projects yet.</li>{{end}}</ul></section></main></html>`))
+var projectPage = template.Must(template.New("projects").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UNBOUND Projects</title><style>body{font:16px system-ui,sans-serif;background:#111820;color:#f0f4f8;margin:0}main{max-width:55rem;margin:2rem auto;padding:1.5rem}a{color:#9de2cc}section{border:1px solid #506171;border-radius:8px;padding:1rem;margin:1rem 0}input,button{font:inherit;padding:.6rem;margin:.4rem 0;max-width:100%}input{box-sizing:border-box;width:100%}button{cursor:pointer}li{padding:.4rem;overflow-wrap:anywhere}</style><main><p><a href="/">UNBOUND Workspace</a></p><h1>Project Manager</h1><p>Local synthetic test projects. Project records and optional source editor. Execution is disabled unless explicitly enabled for trusted local use.</p><section><h2>Create project</h2><form method="post" action="/projects"><input type="hidden" name="csrf" value="{{.CSRF}}"><label for="name">Project name</label><input id="name" name="name" maxlength="100" required><button type="submit">Create project</button></form></section><section><h2>Saved projects ({{len .Rows}} / 128)</h2><ul>{{range .Rows}}<li>{{.Name}} {{if $.Studio}}<a href="/studio?id={{.ID}}">Open editor</a>{{end}}</li>{{else}}<li>No projects yet.</li>{{end}}</ul></section></main></html>`))
 
 func projectRoutes(fallback http.Handler, p *projects) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/trusted-run" && p.trustedRun != nil { p.trustedRun.ServeHTTP(w,r); return }
 		if r.URL.Path == "/runtime-check" && p.runtimeCheck != nil { p.runtimeCheck.ServeHTTP(w,r); return }
 		if r.URL.Path == "/kits" { p.kits(w,r); return }
 		if r.URL.Path == "/languages" { p.languages(w,r); return }
@@ -177,4 +179,14 @@ func (p *projects) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Rows []project
  Studio bool
 	}{p.csrf, rows, p.sourceRoot!=""})
+}
+
+func (p *projects) loadTrustedSnapshot(id int64,file string)(trustedSnapshot,int){
+ select{case p.slot<-struct{}{}:defer func(){<-p.slot}();default:return trustedSnapshot{},503}
+ rows,err:=p.store.list();if err!=nil{return trustedSnapshot{},503}
+ for _,row:=range rows{if row.ID==id{
+  body,revision,err:=readNamed(p.sourceRoot,id,file);if err!=nil{return trustedSnapshot{},503}
+  return trustedSnapshot{row.Name,body,revision},200
+ }}
+ return trustedSnapshot{},404
 }

@@ -33,7 +33,7 @@ func (b *diagnosticBuffer) Write(p []byte) (int,error) {
 }
 
 // The operator explicitly selects a trusted local runner at startup. Never
-// accept an executable, arbitrary adapter, arguments or source from the HTTP request.
+// accept an executable or arbitrary command arguments from the HTTP request.
 func runtimeCheckBinary(path string) (string,error) {
  if !filepath.IsAbs(path){return "",errors.New("absolute runtime runner path required")}
  resolved,err:=filepath.EvalSymlinks(path);if err!=nil{return "",errors.New("runtime runner unavailable")}
@@ -44,19 +44,26 @@ func runtimeCheckBinary(path string) (string,error) {
 
 func runRuntimeCheck(bin,id string) runtimeCheckResult {
  sample,ok:=findRuntimeSample(id);if !ok{return runtimeCheckResult{Status:"CHECK",Detail:"Unknown fixed fixture."}}
+ r:=runRuntimeSource(bin,sample.ID,sample.Source)
+ if r.Status=="PASS"&&r.Stdout=="55\n"&&r.Stderr==""{r.Detail="Fixed "+sample.Name+" fixture completed.";return r}
+ if r.Status!="BLOCKED"{r.Status="CHECK";r.Detail="Fixed fixture did not pass; inspect its CLI state before retrying."};return r
+}
+
+func runRuntimeSource(bin,id,source string) runtimeCheckResult {
+ if _,ok:=findRuntimeSample(id);!ok{return runtimeCheckResult{Status:"CHECK",Detail:"Unknown adapter."}}
  // Do not cancel on browser disconnect: let the runner finish cleanup.
  ctx,cancel:=context.WithTimeout(context.Background(),75*time.Second);defer cancel()
- cmd:=exec.CommandContext(ctx,bin,"--trusted",sample.ID)
- cmd.Dir="/tmp";cmd.Stdin=strings.NewReader(sample.Source);cmd.WaitDelay=time.Second
+ cmd:=exec.CommandContext(ctx,bin,"--trusted",id)
+ cmd.Dir="/tmp";cmd.Stdin=strings.NewReader(source);cmd.WaitDelay=time.Second
  var out,stderr diagnosticBuffer;cmd.Stdout=&out;cmd.Stderr=&stderr
  err:=cmd.Run()
  if ctx.Err()!=nil||out.overflow||stderr.overflow{return runtimeCheckResult{Status:"CHECK",Detail:"Runner interrupted or output exceeded limit; inspect pending jobs before retrying."}}
- var r struct {Status,Stdout,Stderr string; ServiceInactive *bool `json:"service_inactive"`}
+ var r struct {Status,Stdout,Stderr,Detail string; ServiceInactive *bool `json:"service_inactive"`}
  if json.Unmarshal(out.buf.Bytes(),&r)!=nil||r.ServiceInactive==nil||len(r.Stdout)>16384||len(r.Stderr)>16384{return runtimeCheckResult{Status:"CHECK",Detail:"Invalid runner response; inspect pending jobs before retrying."}}
- if err==nil&&r.Status=="PASS"&&r.Stdout=="55\n"&&r.Stderr==""&&*r.ServiceInactive{return runtimeCheckResult{Status:"PASS",Detail:"Fixed "+sample.Name+" fixture completed.",Stdout:r.Stdout,ServiceInactive:true}}
+ if err==nil&&r.Status=="PASS"&&*r.ServiceInactive{return runtimeCheckResult{Status:"PASS",Detail:"Trusted source completed.",Stdout:r.Stdout,Stderr:r.Stderr,ServiceInactive:true}}
  status:="CHECK"
- if ee,ok:=err.(*exec.ExitError);ok&&ee.ExitCode()==1&&r.Status=="BLOCKED"{status="BLOCKED"}
- return runtimeCheckResult{Status:status,Detail:"Runner did not pass; inspect its CLI state before retrying.",Stdout:r.Stdout,Stderr:r.Stderr,ServiceInactive:*r.ServiceInactive}
+ if ee,ok:=err.(*exec.ExitError);ok&&ee.ExitCode()==1{if r.Status=="BLOCKED"{status="BLOCKED"}else if r.Status=="ERROR"&&*r.ServiceInactive{status="ERROR"}}
+ return runtimeCheckResult{Status:status,Detail:"Runner did not pass; inspect its CLI state before retrying. "+r.Detail,Stdout:r.Stdout,Stderr:r.Stderr,ServiceInactive:*r.ServiceInactive}
 }
 
 type runtimeDiagnostic struct {host,csrf string; slot chan struct{}; run func(string)runtimeCheckResult}
