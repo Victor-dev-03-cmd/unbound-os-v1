@@ -322,3 +322,16 @@ Expected 28 Workspace tests. Restart with same private runner and existing Base/
     GOPROXY=off GOTOOLCHAIN=local go run . --base-bin "$(dirname "$NEW_BASE")/unbound-base" --base-dir "$NEW_BASE" --mail-token-file "$TOKEN_FILE" --enable-projects --runtime-check-bin "$RUNTIME_CHECK_DIR/run-source" --enable-trusted-run
 
 Open Project Manager, use a new test file trial.py (do not overwrite existing files), save print("UNBOUND Studio", 6 * 7), review trusted saved file, confirm and run. Expected stdout UNBOUND Studio 42 newline, empty stderr, PASS and service inactive verified true. Then test a saved invalid Python revision print(, expect ERROR and syntax diagnostic, with inactive true. Stop on CHECK/BLOCKED, do not bypass pending record. No new dependencies, package or security policy changes.
+
+## Owner first live saved-source execution PASS; storage/route integration regression
+
+Owner screenshot at Dec 4, 2026 18:35 local desktop clock shows /trusted-run with a saved Python file and SHA-256 revision, source print("UNBOUND Studio", 6 * 7), PASS, stdout UNBOUND Studio 42, empty stderr and service inactive verified true. First trusted local editor-to-runtime positive acceptance confirmed. No screenshot or private project paths stored in repository. Full 28-test output and live negative saved-source acceptance not supplied.
+
+Added TestTrustedRunSavedFileIntegration using the production projectRoutes, files handler, private source persistence, loadTrustedSnapshot and trusted-run handler. Checks disabled route/link, enabled editor link, review without execution, stale SHA-256 revision rejection after actual saved-file edit, shared diagnostic slot, execution receives exactly current source, no source mutation, missing file/project and symlink rejection. Uses in-memory project inventory and injected execution callback, not real Base CLI or isolated language process. Test authored from exact repository sources; container access failed with TransportError, so test has NOT been executed by assistant. Production code unchanged. Full Workspace suite (expected 29 tests) pending owner.
+
+From workspace/ after stopping foreground Workspace with Ctrl+C:
+
+    git pull --ff-only origin main &&
+    GOPROXY=off GOTOOLCHAIN=local go test -count=1 -v ./...
+
+Restart using same private runner, Base and token variables and --enable-trusted-run as before. For live negative validation use a NEW disposable Python file with source print(, save/review/confirm/run; expect ERROR, SyntaxError, empty stdout and service inactive verified true. Preserve previously working source. Trusted owner-only execution remains default-off; no student/shared/public deployment, no authentication guarantee, no automatic recovery, no multi-file execution. No package or OS policy changes.
