@@ -218,3 +218,14 @@ Container: exact new helper and helper test files PASS standalone (0.002s), vet 
     printf '%s\n' '<?php $broken = ;' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted php
 
 Expect positive PASS stdout 55 newline, negative ERROR parse diagnostic and empty stdout, both service_inactive=true. If BLOCKED report output and do not install automatically. References: https://www.php.net/manual/en/features.commandline.options.php and https://www.php.net/manual/en/errorfunc.configuration.php .
+
+## Primary trusted language acceptance milestone and regression suite
+
+Owner confirms PHP 8.3.6 CLI (Ubuntu package 8.3.6-0ubuntu0.24.04.14) installed with four dependencies, 3,080 kB download and 16.7 MB additional disk, zero upgrades/removals. Installer created phpsessionclean.timer enablement symlink; no web server or FPM installed. At 0f0dc373070cb66f6b9782ca8f9c33fe93764b83 all 30 Go tests PASS, PHP positive stdout 55 newline and empty stderr, negative parse error with empty stdout, both service_inactive=true. All ten primary trusted single-file language pilots accepted individually on owner PC. This is not OS completion, hostile-code certification, or all language/project support.
+
+New runtime/acceptance.py builds existing runner once in private temporary directory using local Go and offline dependency settings, then sequentially invokes 10 fixed trusted positive fixtures and 10 negative fixtures. Checks exit code, JSON schema, exact positive stdout, empty positive stderr, negative diagnostic substring, empty negative stdout and service_inactive=true. SQL negative checks a fresh in-memory DB. Stops on first FAIL/BLOCKED or interrupted invocation. No additional dependencies or package installs, resource/isolation changes, arbitrary source input or browser endpoint. Diagnostic strings can differ across compiler versions/locales; a mismatch needs investigation, not automatic security relaxation. Service inactive check is not proof of hostile-code cleanup. Test from runtime/ as normal desktop user:
+
+    python3 -B -m unittest -v test_acceptance
+    python3 -B acceptance.py
+
+Container six Python unit tests PASS (0.002s), py_compile PASS; mock runner verifies 20 sequential cases and immediate stop on failure/block. Mock output is not live acceptance. Actual combined suite pending owner. Existing runner source unchanged. Individual language pilot acceptance already documented. Extended profiles and Studio integration remain planned.
