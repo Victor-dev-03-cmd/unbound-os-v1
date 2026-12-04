@@ -200,3 +200,18 @@ Container exact helper and test hashes checked; standalone helper test PASS (0.0
     printf '%s\n' 'public class Main { public static void main(String[] args) { int n="bad"; } }' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted java
 
 Expect positive PASS 55 newline; negative ERROR type diagnostic; both service_inactive=true. If BLOCKED do not install packages yet. References: https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html and https://docs.oracle.com/en/java/javase/21/docs/specs/man/javac.html .
+
+## Owner Java acceptance; trusted PHP CLI pilot
+
+Owner confirms 29/29 automated tests PASS at 4ee58b0ec10f0f957e1c5f325d62bb48ce1a6b13, including Linuxbrew Go mount and Java helper tests. Valid Java returns 55 newline, empty stderr; invalid Java gives incompatible types diagnostic, empty stdout and exit 1. Both service_inactive=true. Nine primary language pilots owner-verified.
+
+New php mode selects fixed versioned /usr/bin/php8.3, php8.4, php8.2, php8.5 (in that order, Ubuntu 24.04 first); missing CLI returns BLOCKED. Uses staged main.php, -n to ignore INI configuration, initial memory_limit=32M, display_errors=stderr, log_errors=0, html_errors=0, fixed -f invocation. No added mounts or host config. PHP's own memory setting is not a hard security limit; existing cgroup job budget 128 MiB, 5s service/12s wrapper, 8 MiB tmpfs/file, 32 tasks, one CPU, zero swap, 16 KiB per-stream capture remain unchanged. No Composer, PHP-FPM, web server, loaded INI extensions or full PHP web application support. Built-in modules depend on the distro build. Only trusted samples; no arbitrary student code or Studio endpoint.
+
+Container: exact new helper and helper test files PASS standalone (0.002s), vet PASS with reproduced installed() dependency. Embedded Python dispatch syntax PASS. PHP 8.4.24 CLI actual positive and negative branch tests with only source path redirected to private disposable container directory, outside sandbox. Positive exit 0 stdout 55 newline, no PHP stderr; GNU time peak RSS 8960 KiB, elapsed 0.01s; negative exit 255, empty stdout, parse error, peak RSS 8832 KiB, elapsed 0.01s. Not aggregate process-tree memory, isolated run or owner performance. Full repository integration and live owner PHP availability/execution pending. No packages installed or global security changes. From runtime/ normal user, sequentially:
+
+    git pull --ff-only origin main
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+    printf '%s\n' '<?php echo array_sum(range(1,10)), "\n";' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted php
+    printf '%s\n' '<?php $broken = ;' | GOPROXY=off GOTOOLCHAIN=local go run ./cmd/run-source --trusted php
+
+Expect positive PASS stdout 55 newline, negative ERROR parse diagnostic and empty stdout, both service_inactive=true. If BLOCKED report output and do not install automatically. References: https://www.php.net/manual/en/features.commandline.options.php and https://www.php.net/manual/en/errorfunc.configuration.php .
