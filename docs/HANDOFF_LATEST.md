@@ -288,3 +288,20 @@ Container exact runtime_check.go and runtime_check_test.go helper tests 3/3 PASS
     GOPROXY=off GOTOOLCHAIN=local go run . --base-bin "$(dirname "$NEW_BASE")/unbound-base" --base-dir "$NEW_BASE" --mail-token-file "$TOKEN_FILE" --enable-projects --runtime-check-bin "$RUNTIME_CHECK_DIR/run-source"
 
 Open http://127.0.0.1:7074/runtime-check in local browser; click Run fixed diagnostic, expect PASS, stdout 55, empty stderr, service inactive verified true. Keep existing private workspace directory; do not print token. If CHECK/BLOCKED, report without bypass. Remove temporary diagnostic binary directory only after stopping Workspace, if desired. Extended languages, project execution and controlled recovery remain open.
+
+## Owner browser Python PASS; ten-language fixed diagnostic selector
+
+Owner reports 25/25 Workspace tests PASS (0.117s) at 1b45d7c9b40a95ab78474205f3f3805f12ff7e1a. Initial startup refused executable permissions; following permission correction instructions, owner screenshot shows /runtime-check PASS, fixed Python output 55, empty stderr, service inactive verified true at 07:17 Dec 4, 2026 (desktop clock). Exact pre/post file modes not supplied. First live browser-to-runtime fixed diagnostic accepted.
+
+New runtime_samples.go holds ten fixed positive fixtures matching the previously live-accepted runtime/acceptance.py cases: Python, QuickJS, TCC, C++, TypeScript, SQL, Rust, Go, Java, PHP. The local opt-in /runtime-check page accepts only the exact CSRF and allowlisted language fields. Server selects adapter ID and source from compiled registry, displays selected source and output; no project source, request-defined executable/args/path, arbitrary adapters or browser scripts. Existing Host/Origin checks, single diagnostic slot, output limits, runner lock/pending record, and resource limits unchanged. Wrapper timeout 75s and opt-in server-wide write timeout 80s to accommodate Go's existing 52s wrapper plus control operations (up to 15s). Browser disconnect still does not cancel supervision. No new packages or runtime binary changes. Built-in registry duplicates acceptance.py positive fixtures; future edits need synchronized maintenance.
+
+Container Go 1.23.2, exact modified runtime_check.go/runtime_check_test.go and new runtime_samples.go tested standalone: four tests PASS (0.059s), race PASS (1.089s), vet PASS. Real fake-runner subprocess verifies exact fixed argument and input bytes for each of ten samples, not actual language execution. Full Workspace integration and real browser ten-language validation pending. From workspace/ after stopping the foreground Workspace with Ctrl+C:
+
+    git pull --ff-only origin main &&
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+
+Expected 26 Workspace tests. Existing runner is unchanged; reuse the same private executable and existing Base/token paths:
+
+    GOPROXY=off GOTOOLCHAIN=local go run . --base-bin "$(dirname "$NEW_BASE")/unbound-base" --base-dir "$NEW_BASE" --mail-token-file "$TOKEN_FILE" --enable-projects --runtime-check-bin "$RUNTIME_CHECK_DIR/run-source"
+
+Refresh http://127.0.0.1:7074/runtime-check, select each language and run one at a time. Expect PASS, stdout 55, empty stderr, service inactive verified true. Stop on CHECK/BLOCKED and report. Controlled recovery, hostile-code hardening and actual project execution remain open; no security policy changes.

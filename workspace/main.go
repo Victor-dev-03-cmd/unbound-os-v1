@@ -103,7 +103,7 @@ func main(){
  enableProjects:=flag.Bool("enable-projects",false,"enable synthetic project creation in the specified disposable Base directory")
  flag.Parse(); seen:=map[int]bool{};for _,p:=range []int{*port,*core,*sp,*mp}{if p<1||p>65535||seen[p]{log.Fatal("use distinct valid ports")};seen[p]=true};if flag.NArg()!=0{log.Fatal("unexpected arguments")}
  runner:="";writeTimeout:=10*time.Second
- if *runtimeCheckBin!="" {if !*enableProjects{log.Fatal("runtime diagnostic requires --enable-projects")};var err error;runner,err=runtimeCheckBinary(*runtimeCheckBin);if err!=nil{log.Fatal(err)};writeTimeout=40*time.Second}
+ if *runtimeCheckBin!="" {if !*enableProjects{log.Fatal("runtime diagnostic requires --enable-projects")};var err error;runner,err=runtimeCheckBinary(*runtimeCheckBin);if err!=nil{log.Fatal(err)};writeTimeout=80*time.Second}
  t,e:=token(*tf);if e!=nil{log.Fatal("token file unavailable or invalid")}; if !filepath.IsAbs(*bin)||!filepath.IsAbs(*dir){log.Fatal("absolute Base executable and disposable directory required")}
  l,e:=net.Listen("tcp4",address(*port));if e!=nil{log.Fatal(e)};defer l.Close()
  r:=collect(*core,*sp,*mp,*bin,*dir,t,*runDemo);r.Projects=*enableProjects;for _,v:=range r.Cards{log.Printf("%s: %s — %s",v.Name,v.Status,v.Detail)}
