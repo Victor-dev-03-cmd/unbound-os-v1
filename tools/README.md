@@ -21,3 +21,6 @@ Run as normal desktop user from repository root, with Workspace stopped and no o
     bash tools/test_studio_batch.sh --full
 
 Quick runs fresh Go unit/integration suites in runtime and workspace plus Python acceptance unit tests. Full additionally checks pending records and runs 20 sequential live language fixtures. Stops on first failure; no automatic pending-record recovery, package installation, or browser automation. Wrapper syntax and mocked command sequencing verified; actual combined run pending owner. On low-memory hardware use sequential live jobs.
+
+
+Python project batch: full mode now includes the original 20 language checks plus four Python local-import/input checks (24 total). Quick mode also runs the expanded acceptance harness unit suite. Actual combined hardware run pending.

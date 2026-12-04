@@ -110,6 +110,6 @@ func main(){
  l,e:=net.Listen("tcp4",address(*port));if e!=nil{log.Fatal(e)};defer l.Close()
  r:=collect(*core,*sp,*mp,*bin,*dir,t,*runDemo);r.Projects=*enableProjects;for _,v:=range r.Cards{log.Printf("%s: %s — %s",v.Name,v.Status,v.Detail)}
  var h http.Handler=handler(address(*port),r)
- if *enableProjects { pm,err:=newProjects(address(*port),cliProjects{*bin,*dir});if err!=nil{log.Fatal(err)};pm.sourceRoot=filepath.Join(*dir,"studio");if runner!=""{pm.runtimeCheck=newRuntimeDiagnostic(pm.host,pm.csrf,runner);if *trustedRun{pm.trustedRun=&trustedProjectRunner{host:pm.host,csrf:pm.csrf,slot:pm.runtimeCheck.slot,load:pm.loadTrustedSnapshot,run:func(id,source string)runtimeCheckResult{return runRuntimeSource(runner,id,source)}}}};h=projectRoutes(h,pm) }
+ if *enableProjects { pm,err:=newProjects(address(*port),cliProjects{*bin,*dir});if err!=nil{log.Fatal(err)};pm.sourceRoot=filepath.Join(*dir,"studio");if runner!=""{pm.runtimeCheck=newRuntimeDiagnostic(pm.host,pm.csrf,runner);if *trustedRun{pm.trustedRun=&trustedProjectRunner{host:pm.host,csrf:pm.csrf,slot:pm.runtimeCheck.slot,load:pm.loadTrustedSnapshot,run:func(id,source string)runtimeCheckResult{return runRuntimeSource(runner,id,source)}};pm.projectRun=newPythonProjectRunner(pm,runner)}};h=projectRoutes(h,pm) }
  log.Printf("UNBOUND Workspace: http://%s",address(*port));s:=&http.Server{Handler:h,ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,WriteTimeout:writeTimeout,IdleTimeout:5*time.Second,MaxHeaderBytes:8192};log.Fatal(s.Serve(l))
 }

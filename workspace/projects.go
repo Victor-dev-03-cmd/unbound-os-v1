@@ -73,6 +73,7 @@ type projects struct {
  sourceRoot string
  runtimeCheck *runtimeDiagnostic
  trustedRun *trustedProjectRunner
+ projectRun *pythonProjectRunner
 	store      projectStore
 	slot       chan struct{}
 }
@@ -89,6 +90,7 @@ var projectPage = template.Must(template.New("projects").Parse(`<!doctype html><
 
 func projectRoutes(fallback http.Handler, p *projects) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/trusted-project" && p.projectRun != nil { p.projectRun.ServeHTTP(w,r); return }
 		if r.URL.Path == "/trusted-run" && p.trustedRun != nil { p.trustedRun.ServeHTTP(w,r); return }
 		if r.URL.Path == "/runtime-check" && p.runtimeCheck != nil { p.runtimeCheck.ServeHTTP(w,r); return }
 		if r.URL.Path == "/kits" { p.kits(w,r); return }

@@ -17,6 +17,7 @@ import (
  "time"
  "unicode/utf8"
  kit "unbound.local/runtime"
+ "unbound.local/runtime/projectbundle"
 )
 
 const sourceLimit = 64 * 1024
@@ -61,7 +62,7 @@ elif sys.argv[7] == 'rust':
     result = subprocess.run(['/usr/bin/rustc','--edition=2021','--color=never','-C','opt-level=0','-C','debuginfo=0','-C','codegen-units=1','-C','linker=/usr/bin/gcc','/source/main.rs','-o','/tmp/program'], check=False)
     if result.returncode != 0: sys.exit(1)
     os.execv('/tmp/program', ['program'])
-` + goVerifier + javaVerifier + phpVerifier + `else: raise RuntimeError('unknown adapter')`
+` + goVerifier + javaVerifier + phpVerifier + pythonProjectVerifier + `else: raise RuntimeError('unknown adapter')`
 
 func readSource(r io.Reader) ([]byte,error) {
  b,e:=io.ReadAll(io.LimitReader(r,sourceLimit+1))
@@ -99,6 +100,7 @@ func installed(path string)bool{info,e:=os.Stat(path);return e==nil&&info.Mode()
 func control(args ...string)(string,error){ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel();cmd:=exec.CommandContext(ctx,"/usr/bin/systemctl",append([]string{"--user"},args...)...);cmd.WaitDelay=time.Second;out:=capture{cancel:cancel};cmd.Stdout=&out;cmd.Stderr=io.Discard;e:=cmd.Run();if out.overflow{return "",errors.New("control output exceeded limit")};return out.text(),e}
 func inactive(s string)bool{fields:=map[string]string{};for _,line:=range strings.Split(s,"\n"){k,v,ok:=strings.Cut(line,"=");if ok{fields[k]=v}};return fields["ActiveState"]=="inactive"&&fields["MainPID"]=="0"&&fields["ControlPID"]=="0"&&(fields["LoadState"]=="not-found"||fields["LoadState"]=="loaded")}
 func adapterTool(lang string) string {
+ if lang=="python-project"{return "/usr/bin/python3"}
  if lang=="php" {return phpTool()}
  if lang=="java" {return javaTool()}
  if lang=="go" {return goTool()}
@@ -106,6 +108,9 @@ func adapterTool(lang string) string {
 }
 func sourceName(lang string) string { if lang=="tcc" {return "main.c"};if lang=="cpp" {return "main.cpp"};if lang=="rust" {return "main.rs"};if lang=="go" {return "main.go"};if lang=="java" {return "Main.java"};if lang=="php" {return "main.php"};return "main" }
 func execute(lang string,src []byte) report {
+ return executeStaged(lang,func(dir string)error{return os.WriteFile(filepath.Join(dir,sourceName(lang)),src,0600)})
+}
+func executeStaged(lang string,stage func(string)error) report {
  if os.Geteuid()==0{return blocked("run as a normal desktop user, never root")}
  tool:=adapterTool(lang)
  if lang=="java" && !javaReady(tool){return blocked("required OpenJDK 21 or 17 compiler, runtime or configuration missing")}
@@ -115,7 +120,7 @@ func execute(lang string,src []byte) report {
  lease,e:=acquireJobLock();if e!=nil{return blocked(e.Error())};defer lease.close()
  var gate kit.Admission;release,e:=gate.Acquire(budgetKiB(lang),kit.ReadHostMemory);if e!=nil{return blocked(e.Error())};defer release()
  dir,e:=os.MkdirTemp("/tmp","unbound-source-");if e!=nil{return blocked("cannot create staging")};defer os.RemoveAll(dir)
- if e=os.WriteFile(filepath.Join(dir,sourceName(lang)),src,0600);e!=nil{return blocked("cannot stage source")}
+ if e=stage(dir);e!=nil{return blocked("cannot stage source")}
  ids:=[]string{};for _,name:=range []string{"mnt","pid","net","ipc","user","uts"}{v,e:=os.Readlink("/proc/self/ns/"+name);if e!=nil{return blocked("namespace inventory unavailable")};ids=append(ids,v)}
  var random [16]byte;if _,e=rand.Read(random[:]);e!=nil{return blocked("unit name unavailable")};unit:="unbound-source-"+hex.EncodeToString(random[:])+".service"
  if e=lease.mark(unit);e!=nil{return blocked("cannot record pending job; inspect before retrying")}
@@ -136,7 +141,10 @@ func main(){
   r:=inspectLocalPending();enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ")
   if enc.Encode(r)!=nil || r.Status!="CLEAR"{os.Exit(1)};return
  }
- if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --inspect-pending OR run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp|rust|go|java|php < trusted-source-file");os.Exit(2)}
- src,e:=readSource(os.Stdin);if e!=nil{fmt.Fprintln(os.Stderr,e);os.Exit(2)}
- r:=execute(os.Args[2],src);enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if enc.Encode(r)!=nil||r.Status!="PASS"{os.Exit(1)}
+ if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --inspect-pending OR run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp|rust|go|java|php < trusted-source-file OR --trusted python-project < project.json");os.Exit(2)}
+ var r report
+ if os.Args[2]=="python-project"{
+  bundle,e:=projectbundle.Decode(os.Stdin);if e!=nil{fmt.Fprintln(os.Stderr,e);os.Exit(2)}
+  r=executeStaged("python-project",func(dir string)error{return stagePythonProject(dir,bundle)})
+ }else{src,e:=readSource(os.Stdin);if e!=nil{fmt.Fprintln(os.Stderr,e);os.Exit(2)};r=execute(os.Args[2],src)};enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if enc.Encode(r)!=nil||r.Status!="PASS"{os.Exit(1)}
 }

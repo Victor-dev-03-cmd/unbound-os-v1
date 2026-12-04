@@ -358,3 +358,24 @@ From the existing shell, after stopping foreground Workspace with Ctrl+C:
     bash tools/test_studio_batch.sh --full
 
 Use --quick for interim development. Preserve NEW_BASE, TOKEN_FILE and RUNTIME_CHECK_DIR variables; do not expose token or recreate database. Rebuild the private runner (chmod 700) only when runtime changes. Existing browser replay verification can be combined with next owner UI acceptance. No new packages or OS policy changes.
+
+## Owner full batch PASS; trusted Python project and bounded input batch
+
+Owner confirms full combined batch at 27b5ffee0aa6276ca5e1a93cd48bd608da9ea5cf: fresh runtime and Workspace Go suites PASS, six acceptance harness unit tests PASS (0.002s), CLEAR before and after all 20 live language checks PASS. Final banner truncated in pasted output, but all stages completed. This also confirms updated automated single-use confirmation/storage integration tests in full Workspace suite; live duplicate browser POST remains not separately observed.
+
+New coherent implementation batch: shared runtime/projectbundle validates flat ASCII identifier-named .py files, selected entry, max 16 files, 64 KiB/file, 256 KiB total source, 8 KiB UTF-8 input, 2 MiB JSON transport, no NUL, duplicate filenames or traversal. Revision hashes canonical sorted file contents and selected entry, excludes stdin. New CLI --trusted python-project accepts bounded JSON and stages only validated copies in private /tmp staging directory with 0700 directories/0600 files; existing read-only /source bind, namespace checks, job lock, pending record and 128 MiB/5s lightweight limits retained. Fixed Python -I -S -B -u -X utf8 bootstrap inserts /source/project into import path and runs chosen entry via runpy; stdin redirected from staged file, no host input, no TTY. Local modules can shadow standard library as ordinary Python import behavior. No third-party packages, nested directories, live input, host project mounts or artifacts. Data is not intended for secrets; staged copies removed on normal supervisor return.
+
+Studio adds /trusted-project only under existing --enable-trusted-run opt-in, separate from single-file run, editor link for saved identifier-named .py. All saved lowercase .py files are included and displayed, non-Python files excluded; invalid .py names or exceeded quota reject bundle. Entry chosen by opening a saved Python file. Existing private read and project slot used to copy snapshot; manifest revision rechecked on POST; exact Host/Origin/CSRF/form checks, per-mode single-use review confirmation, same diagnostic execution slot and bounded runner result. Input supplied before execution, CRLF normalized, max 8 KiB, not part of code revision. No authentication guarantee or untrusted/shared/public deployment. Existing single-file adapters and other execution flags retained.
+
+Container Go 1.23.2 exact six new bundle/staging/HTTP helper files: three runtime tests (2 bundle + 1 staging) and one Workspace HTTP test PASS under race, vet PASS; existing run_confirmation.go used, runtimeCheckResult reproduced and storage/runner callbacks injected. Real Python bootstrap subprocess with disposable redirected paths: local import/input output 55, invalid module SyntaxError, empty input EOFError. Not isolated hardware acceptance. Exact six tested blob hashes matched. Production wiring, actual storage test, new Python harness dispatch test and whole repo not executed here (GitHub DNS unavailable). Acceptance.py now runs original 20 plus four fixed Python project checks (two positives and two negatives), harness unit tests expected 7, runtime Go expected 40, Workspace expected 32. Full batch run required.
+
+From repository root, normal desktop user, Workspace stopped:
+    git pull --ff-only origin main &&
+    bash tools/test_studio_batch.sh --full &&
+    RUNTIME_CHECK_DIR=$(mktemp -d) &&
+    (cd runtime && GOPROXY=off GOTOOLCHAIN=local go build -o "$RUNTIME_CHECK_DIR/run-source" ./cmd/run-source) &&
+    chmod 700 "$RUNTIME_CHECK_DIR/run-source" &&
+    cd workspace &&
+    GOPROXY=off GOTOOLCHAIN=local go run . --base-bin "$(dirname "$NEW_BASE")/unbound-base" --base-dir "$NEW_BASE" --mail-token-file "$TOKEN_FILE" --enable-projects --runtime-check-bin "$RUNTIME_CHECK_DIR/run-source" --enable-trusted-run
+
+Expected 24/24 live checks. New disposable project with main.py: from helper import x; print(x + int(input())); helper.py: x=48. Open main.py, Review and run Python project, input 7, confirm, expect 55 and inactive true. Do not overwrite existing project. Batch further input/output and local Terminal work after results; no arbitrary host shell HTTP exposure, no untrusted execution or automatic pending recovery. No new dependencies or OS policy changes. Preserve all other ecosystem commitments.

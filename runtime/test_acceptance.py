@@ -38,6 +38,17 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual([call.args[0][-1] for call in run.call_args_list], [c.language for c in a.CASES for _ in range(2)])
 
     @patch('acceptance.subprocess.run')
+    def test_project_dispatch(self, run):
+        run.side_effect = [r for c in a.PROJECT_CASES for r in (result(), result('ERROR', '', c.diagnostic, True, 1))]
+        self.assertEqual(a.run_suite('/fixed/runner', a.PROJECT_CASES), 0)
+        self.assertEqual(run.call_count, 4)
+        for call in run.call_args_list:
+            self.assertEqual(call.args[0][-1], 'python-project')
+            bundle = json.loads(call.kwargs['input'])
+            self.assertEqual(bundle['entry'], 'main.py')
+            self.assertEqual(len(bundle['files']), 2)
+
+    @patch('acceptance.subprocess.run')
     def test_stops_on_failure_or_block(self, run):
         for r in (result(inactive=False), result('BLOCKED', '', '', False, 1)):
             run.reset_mock()

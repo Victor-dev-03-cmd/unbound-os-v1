@@ -1,0 +1,3 @@
+package main
+import("os";"path/filepath";"testing";"unbound.local/runtime/projectbundle")
+func TestStagePythonProject(t *testing.T){dir:=t.TempDir();b:=projectbundle.Bundle{Entry:"main.py",Files:[]projectbundle.File{{Name:"main.py",Source:"import helper"},{Name:"helper.py",Source:"x=42"}},Input:"7\n"};if e:=stagePythonProject(dir,b);e!=nil{t.Fatal(e)};for path,want:=range map[string]string{"project/main.py":"import helper","project/helper.py":"x=42","entry":"main.py","stdin":"7\n"}{path=filepath.Join(dir,path);got,e:=os.ReadFile(path);if e!=nil||string(got)!=want{t.Fatal(path,e)};info,e:=os.Stat(path);if e!=nil||info.Mode().Perm()!=0600{t.Fatal(path,e)}};b.Files[1].Name="../escape.py";if stagePythonProject(t.TempDir(),b)==nil{t.Fatal("unsafe filename staged")}}

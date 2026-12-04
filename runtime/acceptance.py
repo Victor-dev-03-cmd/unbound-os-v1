@@ -15,6 +15,7 @@ class Case:
     positive: str
     negative: str
     diagnostic: str
+    label: str = ""
 
 
 CASES = (
@@ -28,6 +29,19 @@ CASES = (
     Case('go', 'package main\nimport "fmt"\nfunc main(){s:=0;for i:=1;i<=10;i++{s+=i};fmt.Println(s)}', 'package main\nfunc main(){var n int="bad"; _=n}', 'cannot use'),
     Case('java', 'public class Main {public static void main(String[] args){int s=0;for(int i=1;i<=10;i++)s+=i;System.out.println(s);}}', 'public class Main {public static void main(String[] args){int n="bad";}}', 'incompatible types'),
     Case('php', '<?php echo array_sum(range(1,10)), "\\n";', '<?php $broken = ;', 'Parse error'),
+)
+
+
+def project_payload(helper, program_input):
+    return json.dumps({"entry": "main.py", "files": [
+        {"name": "main.py", "source": "from helper import x\nprint(x + int(input()))\n"},
+        {"name": "helper.py", "source": helper},
+    ], "input": program_input})
+
+
+PROJECT_CASES = (
+    Case('python-project', project_payload('x=48\n', '7\n'), project_payload('x=\n', '7\n'), 'SyntaxError', 'project-import'),
+    Case('python-project', project_payload('x=50\n', '5\n'), project_payload('x=50\n', ''), 'EOFError', 'project-input'),
 )
 
 
@@ -52,18 +66,18 @@ def verdict(completed, diagnostic=None):
     return 'FAIL', f"unexpected result: rc={completed.returncode}, status={status}, stdout={report['stdout'][:80]!r}, stderr={report['stderr'][:300]!r}"
 
 
-def run_suite(binary):
+def run_suite(binary, cases=CASES):
     counts = {'PASS': 0, 'FAIL': 0, 'BLOCKED': 0}
-    for case in CASES:
+    for case in cases:
         for kind, source, marker in (('positive', case.positive, None), ('negative', case.negative, case.diagnostic)):
             try:
                 result = subprocess.run([str(binary), '--trusted', case.language], input=source+'\n', text=True, encoding='utf-8', errors='replace', capture_output=True, timeout=90)
             except (OSError, subprocess.TimeoutExpired) as exc:
-                print(f'{case.language:12} {kind:8} FAIL: runner invocation interrupted ({type(exc).__name__}); stopping suite', flush=True)
+                print(f'{case.label or case.language:15} {kind:8} FAIL: runner invocation interrupted ({type(exc).__name__}); stopping suite', flush=True)
                 return 1
             status, detail = verdict(result, marker)
             counts[status] += 1
-            print(f'{case.language:12} {kind:8} {status}' + (f': {detail}' if detail else ''), flush=True)
+            print(f'{case.label or case.language:15} {kind:8} {status}' + (f': {detail}' if detail else ''), flush=True)
             # A malformed report or failed cleanup must not be followed by another job.
             if status == 'FAIL':
                 print('Stopped on unexpected result; inspect before retrying.', flush=True)
@@ -71,7 +85,7 @@ def run_suite(binary):
             if status == 'BLOCKED':
                 print('Stopped on blocked preflight; inspect before retrying.', flush=True)
                 return 1
-    print(f"Acceptance: {counts['PASS']}/{2*len(CASES)} PASS", flush=True)
+    print(f"Acceptance: {counts['PASS']}/{2*len(cases)} PASS", flush=True)
     return 0
 
 
@@ -88,7 +102,7 @@ def main():
         except (OSError, subprocess.SubprocessError) as exc:
             print(f'Runner build failed: {type(exc).__name__}', file=sys.stderr)
             return 1
-        return run_suite(binary)
+        return run_suite(binary, CASES + PROJECT_CASES)
 
 
 if __name__ == '__main__':
