@@ -243,3 +243,17 @@ Container Go 1.23.2 exact helper/test files: two tests PASS (0.011s), race PASS 
     python3 -B acceptance.py
 
 Expected 32 Go tests and 20/20 live acceptance checks. Do not chmod/delete lock or runtime directory to bypass a BLOCKED result. No new packages, global security settings, or Studio endpoint changes.
+
+## Owner cooperative lock PASS; session-persistent pending job record
+
+Owner confirms at 1e8ba0fc115832235e4baaf4f51529ea5d0cafe8 all 32 Go tests PASS (run-source 0.007s), including real cross-process lock and unsafe path tests, and all 20 live runtime acceptance checks PASS. No language regression detected.
+
+New pending-job record uses the existing validated locked inode in /run/user/<uid>/unbound-source.lock. After staging and before launching systemd-run, write the randomly generated validated unit name and sync. Any nonempty record (even malformed) blocks subsequent cooperating invocations after supervisor exit; never overwrite it. Clear the record only after normal supervision (no cancelled/deadline context) and existing service-inactive verification. On interrupted supervision or failed inactive verification retain record and ERROR. Existing resource budgets and isolation unchanged. Empty lock inode retained. This deliberately favors fail-closed admission over automatic availability. No automatic recovery or real service reconciliation yet; do not delete or truncate the file to bypass a block. Runtime directory survives process exit within a session, not necessarily logout/reboot. Same-UID malicious modification and older clients remain outside guarantee; existing inactive check is not proof of complete cgroup cleanup. Pending record may persist even if service already stopped, or on output-cap cancellation. No browser execution enabled.
+
+Container Go 1.23.2 exact job_lock.go and job_lock_test.go: four tests PASS (0.007s), race PASS (3.068s), vet PASS. Separate child writes a pending record and exits without cleanup; next opener rejects it. Tests also verify normal clear/reacquire, invalid unit names and no overwrite. This is actual file/lock testing, not a crashed live service test. Full runner integration and owner regression pending. From runtime/ as normal desktop user:
+
+    git pull --ff-only origin main
+    GOPROXY=off GOTOOLCHAIN=local go test -v ./...
+    python3 -B acceptance.py
+
+Expected 34 Go tests and 20 live acceptance checks. If unresolved pending record, stop and report; do not alter permissions or lock contents. No packages or host policy changes.

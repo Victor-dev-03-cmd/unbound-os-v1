@@ -4,16 +4,22 @@ import (
  "errors"
  "fmt"
  "os"
+ "regexp"
  "syscall"
 )
 
 // Cooperative per-UID lock. All run-source invocations using this version
-// serialize while their supervising processes live. Not a hostile-code boundary.
-func acquireJobLock() (func(), error) {
- return lockInDirectory(fmt.Sprintf("/run/user/%d", os.Geteuid()), uint32(os.Geteuid()))
+// serialize while supervisors live; a pending record survives supervisor exit.
+// Not a hostile-code boundary or persistent storage across logout/reboot.
+func acquireJobLock() (*jobLease, error) {
+ return openJobLease(fmt.Sprintf("/run/user/%d", os.Geteuid()), uint32(os.Geteuid()))
 }
 
 func lockInDirectory(dir string, uid uint32) (func(), error) {
+ lease,err:=openJobLease(dir,uid);if err!=nil{return nil,err};return lease.close,nil
+}
+
+func openJobLease(dir string, uid uint32) (*jobLease, error) {
  d, err := syscall.Open(dir, syscall.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0)
  if err != nil {return nil, errors.New("private runtime directory unavailable")}
  defer syscall.Close(d)
@@ -33,5 +39,26 @@ func lockInDirectory(dir string, uid uint32) (func(), error) {
   return nil, errors.New("cannot acquire job lock")
  }
  // Never unlink: separate processes must continue to lock the same inode.
- return func(){_ = syscall.Close(fd)}, nil
+ lease:=&jobLease{file:os.NewFile(uintptr(fd), "unbound-source.lock")}
+ info,err:=lease.file.Stat()
+ if err!=nil || info.Size()!=0 {lease.close();return nil,errors.New("previous UNBOUND job has an unresolved pending record; inspect before recovery")}
+ return lease,nil
+}
+
+var jobUnitPattern=regexp.MustCompile(`^unbound-source-[0-9a-f]{32}\.service$`)
+
+type jobLease struct { file *os.File }
+func (j *jobLease) close() { _=j.file.Close() }
+
+// Write before systemd-run starts. Any nonempty or malformed record blocks
+// admission even after a crash. Never automatically recover an ambiguous job.
+func (j *jobLease) mark(unit string) error {
+ if !jobUnitPattern.MatchString(unit) {return errors.New("invalid pending unit name")}
+ info,err:=j.file.Stat();if err!=nil || info.Size()!=0{return errors.New("pending record not empty")}
+ if _,err=j.file.WriteAt([]byte(unit+"\n"),0);err!=nil{return err}
+ return j.file.Sync()
+}
+func (j *jobLease) clear() error {
+ if err:=j.file.Truncate(0);err!=nil{return err}
+ return j.file.Sync()
 }

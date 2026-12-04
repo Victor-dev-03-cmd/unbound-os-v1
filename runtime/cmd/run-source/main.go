@@ -112,12 +112,13 @@ func execute(lang string,src []byte) report {
  if tool==""{return blocked("unknown adapter")};for _,p:=range []string{tool,"/usr/bin/python3","/usr/bin/bwrap","/usr/bin/systemd-run","/usr/bin/systemctl"}{if !installed(p){return blocked("required executable missing: "+filepath.Base(p))}}
  if lang=="typescript" && !installed("/usr/bin/qjs"){return blocked("required executable missing: qjs")}
  if lang=="rust" && !installed("/usr/bin/gcc"){return blocked("required executable missing: gcc (Rust linker driver)")}
- unlock,e:=acquireJobLock();if e!=nil{return blocked(e.Error())};defer unlock()
+ lease,e:=acquireJobLock();if e!=nil{return blocked(e.Error())};defer lease.close()
  var gate kit.Admission;release,e:=gate.Acquire(budgetKiB(lang),kit.ReadHostMemory);if e!=nil{return blocked(e.Error())};defer release()
  dir,e:=os.MkdirTemp("/tmp","unbound-source-");if e!=nil{return blocked("cannot create staging")};defer os.RemoveAll(dir)
  if e=os.WriteFile(filepath.Join(dir,sourceName(lang)),src,0600);e!=nil{return blocked("cannot stage source")}
  ids:=[]string{};for _,name:=range []string{"mnt","pid","net","ipc","user","uts"}{v,e:=os.Readlink("/proc/self/ns/"+name);if e!=nil{return blocked("namespace inventory unavailable")};ids=append(ids,v)}
  var random [16]byte;if _,e=rand.Read(random[:]);e!=nil{return blocked("unit name unavailable")};unit:="unbound-source-"+hex.EncodeToString(random[:])+".service"
+ if e=lease.mark(unit);e!=nil{return blocked("cannot record pending job; inspect before retrying")}
  ctx,cancel:=context.WithTimeout(context.Background(),wrapperTimeout(lang));defer cancel()
  cmd:=exec.CommandContext(ctx,"/usr/bin/systemd-run",argumentsForTool(unit,dir,lang,ids,tool)...);cmd.WaitDelay=time.Second;cmd.Dir="/tmp"
  out,stderr:=capture{cancel:cancel},capture{cancel:cancel};cmd.Stdout=&out;cmd.Stderr=&stderr;e=cmd.Run()
@@ -126,7 +127,9 @@ func execute(lang string,src []byte) report {
  // Stop only the randomly named disposable unit. No claim of hostile-job cleanup.
  _,_=control("stop",unit);_,_=control("reset-failed",unit)
  state,_:=control("show","--property=LoadState","--property=ActiveState","--property=MainPID","--property=ControlPID",unit)
- r.StopVerified=inactive(state);if !r.StopVerified{r.Status="ERROR";r.Detail="service inactive state not confirmed"};return r
+ r.StopVerified=inactive(state);if !r.StopVerified{r.Status="ERROR";r.Detail="service inactive state not confirmed; pending record retained";return r}
+ if ctx.Err()!=nil {r.Status="ERROR";r.Detail="supervision interrupted; pending record retained";return r}
+ if e=lease.clear();e!=nil{r.Status="ERROR";r.Detail="cannot clear pending record; inspect before retrying"};return r
 }
 func main(){
  if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp|rust|go|java|php < trusted-source-file");os.Exit(2)}
