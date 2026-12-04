@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Sequential batch acceptance; no live jobs in parallel on low-memory PCs.
+set -euo pipefail
+mode=${1:---full}
+if [[ $# -gt 1 || ( "$mode" != --full && "$mode" != --quick ) ]]; then
+  echo 'Usage: bash tools/test_studio_batch.sh [--quick|--full]' >&2
+  exit 2
+fi
+if [[ $EUID -eq 0 ]]; then
+  echo 'Run as a normal desktop user, not root.' >&2
+  exit 1
+fi
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+export GOPROXY=off GOTOOLCHAIN=local GOSUMDB=off
+step() { printf '\n=== %s ===\n' "$1"; }
+step 'Runtime Go tests'
+(cd "$root/runtime" && go test -count=1 ./...)
+step 'Acceptance harness unit tests'
+(cd "$root/runtime" && python3 -B -m unittest test_acceptance)
+step 'Workspace Go tests'
+(cd "$root/workspace" && go test -count=1 ./...)
+if [[ "$mode" == --full ]]; then
+  step 'Initial pending-job inspection'
+  (cd "$root/runtime" && go run ./cmd/run-source --inspect-pending)
+  step 'Live language acceptance (sequential)'
+  (cd "$root/runtime" && python3 -B acceptance.py)
+  step 'Final pending-job inspection'
+  (cd "$root/runtime" && go run ./cmd/run-source --inspect-pending)
+fi
+printf '\nStudio/runtime batch %s: PASS\n' "$mode"
