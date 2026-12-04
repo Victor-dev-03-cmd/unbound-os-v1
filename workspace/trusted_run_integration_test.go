@@ -35,8 +35,9 @@ func TestTrustedRunSavedFileIntegration(t *testing.T) {
   w:=call("POST",editor,url.Values{"csrf":{p.csrf},"revision":{revision},"source":{source}})
   if w.Code!=303 {t.Fatal(w.Code,w.Body.String())}
  }
+ token:=""
  confirm:=func(revision string)*httptest.ResponseRecorder {
-  return call("POST",run,url.Values{"csrf":{p.csrf},"revision":{revision},"confirm":{"trusted"}})
+  return call("POST",run,url.Values{"csrf":{p.csrf},"revision":{revision},"confirm":{"trusted"},"run_token":{token}})
  }
  save("new","print(42)\n")
  if w:=call("GET",run,nil);w.Code!=404 {t.Fatal("disabled route",w.Code)}
@@ -52,7 +53,7 @@ func TestTrustedRunSavedFileIntegration(t *testing.T) {
  h=projectRoutes(http.NotFoundHandler(),p)
  if w:=call("GET",editor,nil);w.Code!=200||!strings.Contains(w.Body.String(),"Review and run trusted saved file"){t.Fatal("missing editor link",w.Code)}
  _,oldRevision,err:=readNamed(p.sourceRoot,1,"main.py");if err!=nil{t.Fatal(err)}
- if w:=call("GET",run,nil);w.Code!=200||!strings.Contains(w.Body.String(),oldRevision)||calls!=0{t.Fatal("review",w.Code,calls)}
+ review:=call("GET",run,nil);if review.Code!=200||!strings.Contains(review.Body.String(),oldRevision)||calls!=0{t.Fatal("review",review.Code,calls)};token=reviewToken(t,review)
  save(oldRevision,"print(43)\n")
  if w:=confirm(oldRevision);w.Code!=409||calls!=0{t.Fatal("stale review accepted",w.Code,calls)}
  _,revision,err:=readNamed(p.sourceRoot,1,"main.py");if err!=nil||revision==oldRevision{t.Fatal("revision",err)}
@@ -61,7 +62,9 @@ func TestTrustedRunSavedFileIntegration(t *testing.T) {
  <-p.runtimeCheck.slot
  if w.Code!=503||calls!=0{t.Fatal("shared slot bypassed",w.Code,calls)}
  if w:=call("GET",run,nil);w.Code!=200||!strings.Contains(w.Body.String(),revision)||calls!=0{t.Fatal("new review",w.Code,calls)}
+ token=reviewToken(t,call("GET",run,nil))
  if w:=confirm(revision);w.Code!=200||!strings.Contains(w.Body.String(),"43")||!strings.Contains(w.Body.String(),"Service inactive verified: true")||calls!=1{t.Fatal("execution",w.Code,calls,w.Body.String())}
+ if w:=confirm(revision);w.Code!=409||calls!=1{t.Fatal("replayed execution",w.Code,calls)}
  source,after,err:=readNamed(p.sourceRoot,1,"main.py")
  if err!=nil||after!=revision||source!="print(43)\n"{t.Fatal("execution changed source",err)}
  if w:=call("GET","/trusted-run?id=1&file=missing.py",nil);w.Code!=409||calls!=1{t.Fatal("unsaved source accepted",w.Code)}
