@@ -17,12 +17,14 @@ step 'Runtime Go tests'
 (cd "$root/runtime" && go test -count=1 ./...)
 step 'Acceptance harness unit tests'
 (cd "$root/runtime" && python3 -B -m unittest test_acceptance)
+step 'Native Terminal unit tests'
+(cd "$root/tools" && python3 -B -m unittest test_unbound_terminal)
 step 'Workspace Go tests'
 (cd "$root/workspace" && go test -count=1 ./...)
 if [[ "$mode" == --full ]]; then
   step 'Initial pending-job inspection'
   (cd "$root/runtime" && go run ./cmd/run-source --inspect-pending)
-  step 'Live language acceptance (sequential)'
+  step 'Live language and Terminal acceptance (sequential)'
   (cd "$root/runtime" && python3 -B acceptance.py)
   step 'Final pending-job inspection'
   (cd "$root/runtime" && go run ./cmd/run-source --inspect-pending)

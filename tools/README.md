@@ -24,3 +24,27 @@ Quick runs fresh Go unit/integration suites in runtime and workspace plus Python
 
 
 Python project batch: full mode now includes the original 20 language checks plus four Python local-import/input checks (24 total). Quick mode also runs the expanded acceptance harness unit suite. Actual combined hardware run pending.
+
+## Owner Python multi-file browser PASS; native Terminal command-interface batch
+
+Owner screenshots confirm selected helper.py with no stdout exits PASS; selected main.py with input(7) and absent input emits prompt 7 and EOFError; corrected main.py using from helper import x and print(x + int(input())), helper.py x=48, supplied input 7 produces PASS, stdout 55, empty stderr, service inactive verified true. Live multi-file import, selected entry, pre-supplied input and EOF diagnostic accepted. Full batch output at cb08e7a was not supplied. Previous full batch at 27b5ffe passed.
+
+New tools/unbound_terminal.py local native command interface: languages, status, run --trusted FILE, project --trusted ENTRY with --input or --input-file. Explicit operator-selected absolute existing runner via --runner or UNBOUND_RUNNER; regular executable, no group/other write; normal desktop user only. Python standard library, no extra packages. Single-file adapter chosen by extension; Python project copies all flat identifier-named .py files beside entry, validates 16-file/64 KiB file/256 KiB total/8 KiB input limits, rejects nonregular files and final symlinks; original project directory not mounted. Invokes existing runner with fixed argv, no shell, no arbitrary command execution over HTTP. Formats output after process exit, escapes control characters (except newline/tab), propagates nonzero status, 90-second outer timeout. Existing runner isolation, resource limits and pending job behavior unchanged. Operator must trust the selected runner and all source files; CLI file selection is not a security boundary against concurrent same-UID modification. Output buffering relies on trusted runner's existing bounded streams, not an independent hard cap on the runner process. Not a PTY, streaming terminal, interactive stdin or shell emulator. No host shell HTTP endpoint.
+
+Studio Python project review adds explicit current-entry marker, links to select another file as entry (new review/revision), and clear input() guidance. Existing review tokens and execution semantics unchanged. Tests updated to assert HTML links/labels. Batch quick/full now includes seven Terminal CLI unit tests. Full acceptance builds runner once, original 24 language/project checks, then four native Terminal checks (status CLEAR, single-file 42, project input-file 55, missing input EOFError with inactive true), then existing final pending inspection. All sequential. Private disposable CLI test files only; no original project modifications.
+
+Container: seven Terminal unit tests PASS (0.015s), actual fake runner subprocess validates fixed invocation and JSON rendering; full CLI acceptance harness 4/4 PASS with a fake runner run as non-root. Exact three tested script hashes matched GitHub blobs. No actual isolated runner execution in container; repo clone blocked by DNS. Modified Workspace HTML assertion, acceptance main wiring and full combined integration not executed locally. Owner full batch remains pending. Expected 24/24 runtime checks, 4/4 Terminal checks, seven harness tests, seven CLI tests, runtime and Workspace Go suites and final CLEAR. Production runtime binary unchanged. No packages or OS security policy changes. Controlled recovery, untrusted execution, real interactive terminal/PTY and compiled multi-file projects remain open. Continue coherent batches, not individual manual screenshots.
+
+From current foreground Workspace, Ctrl+C, then:
+    cd "$(git rev-parse --show-toplevel)" &&
+    git pull --ff-only origin main &&
+    bash tools/test_studio_batch.sh --full
+
+Existing private runner is unchanged; optional local usage from root:
+    export UNBOUND_RUNNER="$RUNTIME_CHECK_DIR/run-source"
+    python3 -B tools/unbound_terminal.py languages
+    python3 -B tools/unbound_terminal.py status
+    python3 -B tools/unbound_terminal.py run --trusted /path/to/file.py
+    python3 -B tools/unbound_terminal.py project --trusted /path/to/main.py --input 7
+
+Use actual paths only; examples are placeholders. Workspace restart as before with existing private Base/token/runner variables. Do not print token, recreate database or weaken permissions.

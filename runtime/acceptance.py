@@ -102,7 +102,14 @@ def main():
         except (OSError, subprocess.SubprocessError) as exc:
             print(f'Runner build failed: {type(exc).__name__}', file=sys.stderr)
             return 1
-        return run_suite(binary, CASES + PROJECT_CASES)
+        if run_suite(binary, CASES + PROJECT_CASES) != 0:
+            return 1
+        try:
+            binary.chmod(0o700)
+            return subprocess.run([sys.executable, '-B', str(root.parent/'tools'/'terminal_acceptance.py'), str(binary)], check=False, timeout=420).returncode
+        except (OSError, subprocess.SubprocessError) as exc:
+            print(f'Terminal acceptance interrupted: {type(exc).__name__}', file=sys.stderr)
+            return 1
 
 
 if __name__ == '__main__':
