@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
+from memory_retry import with_headroom_retry
 
 
 @dataclass(frozen=True)
@@ -71,7 +72,10 @@ def run_suite(binary, cases=CASES):
     for case in cases:
         for kind, source, marker in (('positive', case.positive, None), ('negative', case.negative, case.diagnostic)):
             try:
-                result = subprocess.run([str(binary), '--trusted', case.language], input=source+'\n', text=True, encoding='utf-8', errors='replace', capture_output=True, timeout=90)
+                result = with_headroom_retry(
+                    lambda: subprocess.run([str(binary), '--trusted', case.language], input=source+'\n', text=True, encoding='utf-8', errors='replace', capture_output=True, timeout=90),
+                    lambda attempt, maximum, delay: print(
+                        f'{case.label or case.language:15} {kind:8} WAIT: insufficient available host memory; retry {attempt}/{maximum} in {delay}s', flush=True))
             except (OSError, subprocess.TimeoutExpired) as exc:
                 print(f'{case.label or case.language:15} {kind:8} FAIL: runner invocation interrupted ({type(exc).__name__}); stopping suite', flush=True)
                 return 1

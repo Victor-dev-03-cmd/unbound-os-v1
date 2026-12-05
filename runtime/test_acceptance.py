@@ -48,6 +48,18 @@ class AcceptanceTests(unittest.TestCase):
             self.assertEqual(bundle['entry'], 'main.py')
             self.assertEqual(len(bundle['files']), 2)
 
+    @patch('memory_retry.time.sleep')
+    @patch('acceptance.subprocess.run')
+    def test_memory_retry_same_fixture(self, run, sleep):
+        block = subprocess.CompletedProcess([], 1, json.dumps(dict(
+            status='BLOCKED', detail='insufficient available host memory',
+            stdout='', stderr='', service_inactive=False)), '')
+        run.side_effect = [block, result(), result('ERROR', '', a.CASES[0].diagnostic, True, 1)]
+        self.assertEqual(a.run_suite('/fixed/runner', a.CASES[:1]), 0)
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+        sleep.assert_called_once_with(5)
+
     @patch('acceptance.subprocess.run')
     def test_stops_on_failure_or_block(self, run):
         for r in (result(inactive=False), result('BLOCKED', '', '', False, 1)):

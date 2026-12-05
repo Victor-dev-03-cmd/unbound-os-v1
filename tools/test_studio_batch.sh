@@ -16,7 +16,7 @@ step() { printf '\n=== %s ===\n' "$1"; }
 step 'Runtime Go tests'
 (cd "$root/runtime" && go test -count=1 ./...)
 step 'Acceptance harness unit tests'
-(cd "$root/runtime" && python3 -B -m unittest test_acceptance)
+(cd "$root/runtime" && python3 -B -m unittest test_acceptance test_memory_retry)
 step 'Native Terminal unit tests'
 (cd "$root/tools" && python3 -B -m unittest test_unbound_terminal)
 step 'Workspace Go tests'
