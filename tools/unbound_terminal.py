@@ -11,7 +11,8 @@ import sys
 import unicodedata
 
 ADAPTERS = {'.py':'python', '.js':'quickjs', '.c':'tcc', '.cpp':'cpp', '.ts':'typescript', '.sql':'sql', '.rs':'rust', '.go':'go', '.java':'java', '.php':'php'}
-NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,63}\.py\Z')
+NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,63}\.(py|c|cpp|h|hpp)\Z')
+PROJECT_MODES = {'.py': ('python-project', {'.py'}), '.c': ('c-project', {'.c', '.h'}), '.cpp': ('cpp-project', {'.cpp', '.h', '.hpp'})
 MAX_FILE = 64 * 1024
 MAX_INPUT = 8 * 1024
 MAX_TOTAL = 256 * 1024
@@ -31,18 +32,19 @@ def read_text(path, limit):
 
 def project_payload(entry, program_input):
     entry = Path(entry)
-    if not NAME.fullmatch(entry.name):
-        raise ValueError('entry must be an identifier-named .py file')
+    if not NAME.fullmatch(entry.name) or entry.suffix not in PROJECT_MODES:
+        raise ValueError('entry must be an identifier-named .py, .c or .cpp file')
+    _, extensions = PROJECT_MODES[entry.suffix]
     if len(program_input.encode('utf-8')) > MAX_INPUT or '\0' in program_input:
         raise ValueError('program input exceeds 8 KiB or contains NUL')
     files = []
     total = 0
     with os.scandir(entry.parent) as items:
         for item in items:
-            if not item.name.endswith('.py'):
+            if Path(item.name).suffix not in extensions:
                 continue
             if not NAME.fullmatch(item.name) or len(files) >= MAX_FILES:
-                raise ValueError('invalid Python filename or more than 16 files')
+                raise ValueError('invalid project filename or more than 16 files')
             source = read_text(item.path, MAX_FILE)
             total += len(source.encode('utf-8'))
             if total > MAX_TOTAL:
@@ -104,7 +106,7 @@ def main(argv=None):
     run = sub.add_parser('run', help='run one trusted source file')
     run.add_argument('--trusted', action='store_true', required=True)
     run.add_argument('file')
-    project = sub.add_parser('project', help='run all flat Python files with selected entry')
+    project = sub.add_parser('project', help='run flat Python, C or C++ project; compiled mode links all selected-language sources')
     project.add_argument('--trusted', action='store_true', required=True)
     project.add_argument('entry')
     inputs = project.add_mutually_exclusive_group()
@@ -114,7 +116,7 @@ def main(argv=None):
     if a.command == 'languages':
         for ext, adapter in ADAPTERS.items():
             print(ext, adapter)
-        print('python-project: flat .py project with pre-supplied input')
+        print('python-project, c-project, cpp-project: flat source projects with pre-supplied input')
         return 0
     if os.geteuid() == 0:
         print('Run as a normal desktop user, never root.', file=sys.stderr)
@@ -133,7 +135,7 @@ def main(argv=None):
             return invoke(binary, ['--trusted',adapter], source)
         program_input = read_text(a.input_file, MAX_INPUT) if a.input_file else a.input
         payload = project_payload(a.entry, program_input)
-        return invoke(binary, ['--trusted','python-project'], payload)
+        return invoke(binary, ['--trusted',PROJECT_MODES[Path(a.entry).suffix][0]], payload)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         print('CHECK: '+safe_text(str(exc))[:1024]+'; no retry attempted.', file=sys.stderr)
         return 1

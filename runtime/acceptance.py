@@ -46,6 +46,20 @@ PROJECT_CASES = (
 )
 
 
+def compiled_payload(ext, broken=False):
+    return json.dumps({"entry":"main."+ext,"files":[
+        {"name":"main."+ext,"source":'#include <stdio.h>\n#include "helper.h"\nint main(void){int n;if(scanf("%d",&n)!=1)return 1;printf("%d\\n",value()+n);return 0;}\n'},
+        {"name":"helper."+ext,"source":'int value(void){return missing;}\n' if broken else '#include "helper.h"\nint value(void){return 48;}\n'},
+        {"name":"helper.h","source":"int value(void);\n"},
+    ],"input":"7\n"})
+
+
+COMPILED_CASES = (
+    Case('c-project', compiled_payload('c'), compiled_payload('c', True), 'missing'),
+    Case('cpp-project', compiled_payload('cpp'), compiled_payload('cpp', True), 'missing'),
+)
+
+
 def verdict(completed, diagnostic=None):
     try:
         report = json.loads(completed.stdout)
@@ -106,7 +120,7 @@ def main():
         except (OSError, subprocess.SubprocessError) as exc:
             print(f'Runner build failed: {type(exc).__name__}', file=sys.stderr)
             return 1
-        if run_suite(binary, CASES + PROJECT_CASES) != 0:
+        if run_suite(binary, CASES + PROJECT_CASES + COMPILED_CASES) != 0:
             return 1
         try:
             binary.chmod(0o700)

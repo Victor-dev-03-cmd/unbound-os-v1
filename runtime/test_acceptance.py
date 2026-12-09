@@ -48,6 +48,16 @@ class AcceptanceTests(unittest.TestCase):
             self.assertEqual(bundle['entry'], 'main.py')
             self.assertEqual(len(bundle['files']), 2)
 
+    @patch('acceptance.subprocess.run')
+    def test_compiled_dispatch(self, run):
+        run.side_effect = [r for c in a.COMPILED_CASES for r in (result(), result('ERROR', '', c.diagnostic, True, 1))]
+        self.assertEqual(a.run_suite('/fixed/runner', a.COMPILED_CASES), 0)
+        self.assertEqual(run.call_count, 4)
+        for call in run.call_args_list:
+            bundle = json.loads(call.kwargs['input'])
+            self.assertIn(call.args[0][-1], ('c-project', 'cpp-project'))
+            self.assertEqual(len(bundle['files']), 3)
+
     @patch('memory_retry.time.sleep')
     @patch('acceptance.subprocess.run')
     def test_memory_retry_same_fixture(self, run, sleep):

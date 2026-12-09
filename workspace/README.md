@@ -181,3 +181,20 @@ Existing private runner is unchanged; optional local usage from root:
     python3 -B tools/unbound_terminal.py project --trusted /path/to/main.py --input 7
 
 Use actual paths only; examples are placeholders. Workspace restart as before with existing private Base/token/runner variables. Do not print token, recreate database or weaken permissions.
+
+## Owner managed service startup PASS; C/C++ compiled multi-file batch
+
+Owner confirms d9dd8ae quick batch PASS: runtime/Workspace suites, 12 acceptance/retry tests, seven native Terminal tests, eight manager tests. Actual systemd user Core, Mail and Workspace startup reports READY and all three active on their expected ports. Existing storage readiness passed. Stop/restart and terminal-close persistence have not yet been separately verified.
+
+New trusted c-project and cpp-project adapters use existing bounded projectbundle transport and private copied staging. Selected identifier-named .c/.cpp file chooses compiler; all matching translation units are compiled and linked in sorted order, with .h (C) or .h/.hpp (C++) headers included. Exactly one main() is required; selection does not change the compiled entry function. No mixed C/C++ link, nested directories, build scripts, custom compiler flags, external dependencies, persistent artifacts or host project mount. Fixed /usr/bin/gcc C11 or /usr/bin/g++ C++17, -O0, colorless diagnostics, compile success required before running /tmp/program, staged stdin supplied only to program. Existing 16-file/64 KiB each/256 KiB total/8 KiB input/2 MiB JSON bounds and 128 MiB memory, 5s service, 8 MiB tmpfs, one CPU, 32 tasks and zero swap unchanged. Larger projects may fail within these pilot limits. Existing Python project mode and ten single-file adapters retained; explicit CLI adapter must match bundle entry. Shared bundle revision covers all included sources and headers. Studio reuses opt-in /trusted-project review, per-review token, CSRF, revision and shared slot; now displays compiled-mode semantics and multi-file link. Native Terminal project command chooses mode by extension. No arbitrary host shell over HTTP or untrusted student/shared/public execution. Real interactive stdin/PTY remains deferred; these modes provide pre-supplied input only.
+
+Actual container: exact projectbundle/bundle.go, compiled.go, compiled_test.go, existing bundle_test.go, cmd/run-source/python_project.go, compiled_project.go and compiled_project_test.go hashes verified; four Go tests PASS with race and vet in isolated partial module (no full runner). Actual fixed compiled verifier branch executed outside sandbox with disposable paths: C and C++ positive local-header/helper/input fixtures each output 55, negative missing identifier rejected, four checks PASS. Full main runner, Workspace route/storage regression, CLI dispatch and acceptance harness integration not executed here; GitHub clone failed DNS. New full batch includes 28 runtime live fixtures (24 prior + four C/C++ project checks), four existing Terminal live checks, 13 harness/retry tests, eight CLI unit tests and eight manager tests. Added actual-storage/HTTP route regression using fake runner, verifies header revision change and replay rejection, C/C++ filtering and header-only entry rejection. No packages or OS policy changes.
+
+Owner: save files, close Studio tabs, ensure no runner job active, then from repository root:
+    python3 -B tools/service_manager.py stop &&
+    git pull --ff-only origin main &&
+    bash tools/test_studio_batch.sh --full &&
+    python3 -B tools/service_manager.py start &&
+    python3 -B tools/service_manager.py status
+
+Manager start rebuilds runtime and Workspace privately; no manual binary build needed. Expected Acceptance: 28/28 PASS, Terminal acceptance: 4/4 PASS, final CLEAR, full PASS, all three services READY/active. If any failure, stop and inspect; do not bypass pending record or delete databases. Prior startup verified, actual stop/rebuild/start pending. Continue grouped implementation, real interactive terminal and controlled recovery remain unresolved. Preserve all wider ecosystem commitments.

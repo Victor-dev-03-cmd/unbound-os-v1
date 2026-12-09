@@ -50,7 +50,7 @@ func runRuntimeCheck(bin,id string) runtimeCheckResult {
 }
 
 func runRuntimeSource(bin,id,source string) runtimeCheckResult {
- if _,ok:=findRuntimeSample(id);!ok&&id!="python-project"{return runtimeCheckResult{Status:"CHECK",Detail:"Unknown adapter."}}
+ if _,ok:=findRuntimeSample(id);!ok&&id!="python-project"&&id!="c-project"&&id!="cpp-project"{return runtimeCheckResult{Status:"CHECK",Detail:"Unknown adapter."}}
  // Do not cancel on browser disconnect: let the runner finish cleanup.
  ctx,cancel:=context.WithTimeout(context.Background(),75*time.Second);defer cancel()
  cmd:=exec.CommandContext(ctx,bin,"--trusted",id)

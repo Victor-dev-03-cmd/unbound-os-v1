@@ -27,6 +27,26 @@ class TerminalTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 u.project_payload(root/'main.py','')
 
+    @patch('unbound_terminal.os.geteuid', return_value=1000)
+    @patch('unbound_terminal.runner_path', return_value='/fixed/runner')
+    @patch('unbound_terminal.invoke', return_value=0)
+    def test_compiled_project(self, invoke, runner, uid):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/'main.c').write_text('main')
+            (root/'helper.c').write_text('helper')
+            (root/'helper.h').write_text('header')
+            (root/'main.cpp').write_text('cpp')
+            (root/'helper.hpp').write_text('cpp header')
+            self.assertEqual(u.main(['project','--trusted',str(root/'main.c'),'--input','7']),0)
+            self.assertEqual(invoke.call_args.args[1], ['--trusted','c-project'])
+            self.assertEqual([f['name'] for f in json.loads(invoke.call_args.args[2])['files']], ['helper.c','helper.h','main.c'])
+            self.assertEqual(u.main(['project','--trusted',str(root/'main.cpp')]),0)
+            self.assertEqual(invoke.call_args.args[1], ['--trusted','cpp-project'])
+            self.assertEqual([f['name'] for f in json.loads(invoke.call_args.args[2])['files']], ['helper.h','helper.hpp','main.cpp'])
+            with self.assertRaises(ValueError):
+                u.project_payload(root/'helper.h','')
+
     def test_file_limits(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)/'file'

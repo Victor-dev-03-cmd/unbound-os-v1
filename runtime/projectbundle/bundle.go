@@ -1,4 +1,4 @@
-// Package projectbundle defines the bounded trusted Python project transport.
+// Package projectbundle defines the bounded trusted project transport.
 package projectbundle
 
 import (
@@ -25,10 +25,10 @@ type File struct {Name string `json:"name"`; Source string `json:"source"`}
 type Bundle struct {Entry string `json:"entry"`; Files []File `json:"files"`; Input string `json:"input"`}
 func validText(s string,limit int)bool{return len(s)<=limit&&utf8.ValidString(s)&&!strings.ContainsRune(s,0)}
 func Validate(b Bundle)error{
- if !ValidName(b.Entry)||len(b.Files)==0||len(b.Files)>MaxFiles||!validText(b.Input,MaxInput){return errors.New("invalid entry, file count or program input")}
+ if Adapter(b.Entry)==""||len(b.Files)==0||len(b.Files)>MaxFiles||!validText(b.Input,MaxInput){return errors.New("invalid entry, file count or program input")}
  seen:=map[string]bool{};total:=0
  for _,f:=range b.Files{
-  if !ValidName(f.Name)||seen[f.Name]||!validText(f.Source,MaxFile){return errors.New("invalid or duplicate Python file")}
+  if !ValidProjectName(b.Entry,f.Name)||seen[f.Name]||!validText(f.Source,MaxFile){return errors.New("invalid or duplicate project file")}
   seen[f.Name]=true;total+=len(f.Source)
  }
  if !seen[b.Entry]||total>MaxSource{return errors.New("entry missing or project source limit exceeded")};return nil

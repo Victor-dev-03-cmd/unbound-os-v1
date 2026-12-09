@@ -62,7 +62,7 @@ elif sys.argv[7] == 'rust':
     result = subprocess.run(['/usr/bin/rustc','--edition=2021','--color=never','-C','opt-level=0','-C','debuginfo=0','-C','codegen-units=1','-C','linker=/usr/bin/gcc','/source/main.rs','-o','/tmp/program'], check=False)
     if result.returncode != 0: sys.exit(1)
     os.execv('/tmp/program', ['program'])
-` + goVerifier + javaVerifier + phpVerifier + pythonProjectVerifier + `else: raise RuntimeError('unknown adapter')`
+` + goVerifier + javaVerifier + phpVerifier + pythonProjectVerifier + compiledProjectVerifier + `else: raise RuntimeError('unknown adapter')`
 
 func readSource(r io.Reader) ([]byte,error) {
  b,e:=io.ReadAll(io.LimitReader(r,sourceLimit+1))
@@ -100,6 +100,8 @@ func installed(path string)bool{info,e:=os.Stat(path);return e==nil&&info.Mode()
 func control(args ...string)(string,error){ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel();cmd:=exec.CommandContext(ctx,"/usr/bin/systemctl",append([]string{"--user"},args...)...);cmd.WaitDelay=time.Second;out:=capture{cancel:cancel};cmd.Stdout=&out;cmd.Stderr=io.Discard;e:=cmd.Run();if out.overflow{return "",errors.New("control output exceeded limit")};return out.text(),e}
 func inactive(s string)bool{fields:=map[string]string{};for _,line:=range strings.Split(s,"\n"){k,v,ok:=strings.Cut(line,"=");if ok{fields[k]=v}};return fields["ActiveState"]=="inactive"&&fields["MainPID"]=="0"&&fields["ControlPID"]=="0"&&(fields["LoadState"]=="not-found"||fields["LoadState"]=="loaded")}
 func adapterTool(lang string) string {
+ if lang=="c-project"{return "/usr/bin/gcc"}
+ if lang=="cpp-project"{return "/usr/bin/g++"}
  if lang=="python-project"{return "/usr/bin/python3"}
  if lang=="php" {return phpTool()}
  if lang=="java" {return javaTool()}
@@ -141,10 +143,11 @@ func main(){
   r:=inspectLocalPending();enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ")
   if enc.Encode(r)!=nil || r.Status!="CLEAR"{os.Exit(1)};return
  }
- if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --inspect-pending OR run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp|rust|go|java|php < trusted-source-file OR --trusted python-project < project.json");os.Exit(2)}
+ if len(os.Args)!=3||os.Args[1]!="--trusted"||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --inspect-pending OR run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp|rust|go|java|php < trusted-source-file OR --trusted python-project|c-project|cpp-project < project.json");os.Exit(2)}
  var r report
- if os.Args[2]=="python-project"{
+ if os.Args[2]=="python-project"||os.Args[2]=="c-project"||os.Args[2]=="cpp-project"{
   bundle,e:=projectbundle.Decode(os.Stdin);if e!=nil{fmt.Fprintln(os.Stderr,e);os.Exit(2)}
-  r=executeStaged("python-project",func(dir string)error{return stagePythonProject(dir,bundle)})
+  if projectbundle.Adapter(bundle.Entry)!=os.Args[2]{fmt.Fprintln(os.Stderr,"project entry does not match adapter");os.Exit(2)}
+  r=executeStaged(os.Args[2],func(dir string)error{return stageProject(dir,bundle)})
  }else{src,e:=readSource(os.Stdin);if e!=nil{fmt.Fprintln(os.Stderr,e);os.Exit(2)};r=execute(os.Args[2],src)};enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if enc.Encode(r)!=nil||r.Status!="PASS"{os.Exit(1)}
 }

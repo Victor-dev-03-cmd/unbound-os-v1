@@ -1,12 +1,17 @@
 package main
 
 import (
+ "fmt"
  "os"
  "path/filepath"
  "unbound.local/runtime/projectbundle"
 )
 
 func stagePythonProject(dir string,b projectbundle.Bundle)error{
+ if projectbundle.Adapter(b.Entry)!="python-project"{return fmt.Errorf("not a Python project")};return stageProject(dir,b)
+}
+
+func stageProject(dir string,b projectbundle.Bundle)error{
  if err:=projectbundle.Validate(b);err!=nil{return err}
  project:=filepath.Join(dir,"project")
  if err:=os.Mkdir(project,0700);err!=nil{return err}
