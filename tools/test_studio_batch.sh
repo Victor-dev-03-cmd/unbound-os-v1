@@ -13,6 +13,16 @@ fi
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 export GOPROXY=off GOTOOLCHAIN=local GOSUMDB=off
 step() { printf '\n=== %s ===\n' "$1"; }
+step 'Python syntax preflight'
+python3 -B - "$root" <<'PY'
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+paths = sorted(p for directory in ('runtime', 'tools') for p in (root / directory).glob('*.py'))
+for path in paths:
+    compile(path.read_bytes(), str(path.relative_to(root)), 'exec')
+print(f'Python syntax: {len(paths)} files PASS')
+PY
 step 'Runtime Go tests'
 (cd "$root/runtime" && go test -count=1 ./...)
 step 'Acceptance harness unit tests'

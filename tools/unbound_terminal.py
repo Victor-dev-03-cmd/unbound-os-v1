@@ -12,7 +12,11 @@ import unicodedata
 
 ADAPTERS = {'.py':'python', '.js':'quickjs', '.c':'tcc', '.cpp':'cpp', '.ts':'typescript', '.sql':'sql', '.rs':'rust', '.go':'go', '.java':'java', '.php':'php'}
 NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,63}\.(py|c|cpp|h|hpp)\Z')
-PROJECT_MODES = {'.py': ('python-project', {'.py'}), '.c': ('c-project', {'.c', '.h'}), '.cpp': ('cpp-project', {'.cpp', '.h', '.hpp'})
+PROJECT_MODES = {
+    '.py': ('python-project', {'.py'}),
+    '.c': ('c-project', {'.c', '.h'}),
+    '.cpp': ('cpp-project', {'.cpp', '.h', '.hpp'}),
+}
 MAX_FILE = 64 * 1024
 MAX_INPUT = 8 * 1024
 MAX_TOTAL = 256 * 1024

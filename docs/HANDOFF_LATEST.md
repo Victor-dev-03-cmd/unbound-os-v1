@@ -439,3 +439,15 @@ Owner: save files, close Studio tabs, ensure no runner job active, then from rep
     python3 -B tools/service_manager.py status
 
 Manager start rebuilds runtime and Workspace privately; no manual binary build needed. Expected Acceptance: 28/28 PASS, Terminal acceptance: 4/4 PASS, final CLEAR, full PASS, all three services READY/active. If any failure, stop and inspect; do not bypass pending record or delete databases. Prior startup verified, actual stop/rebuild/start pending. Continue grouped implementation, real interactive terminal and controlled recovery remain unresolved. Preserve all wider ecosystem commitments.
+
+## Owner compiled batch interrupted by CLI syntax error; hotfix
+
+Owner reports dd373ca managed stop succeeded, Runtime Go suites and 13 acceptance/retry unit tests PASS. Native Terminal tests could not import unbound_terminal.py because PROJECT_MODES lacked the closing dictionary brace. Workspace suite, live compiled fixtures and managed startup were not reached. No evidence of actual compiler failure. Fixed missing brace and formatted mapping across multiple lines. Exact corrected CLI blob 5174da2c056a358c332d40da9442350aa84b1a1b and existing test blob ca1977c6046fb11b6bc813f66a6689f356484afd were reconstructed in container Python 3.13.5; all eight Terminal unit tests PASS (0.013s) including compiled dispatch; actual languages command PASS. Added early compile-only syntax preflight for top-level Python files under runtime/ and tools/ (no imports/execution or pycache writes); exact preflight snippet tested with valid sources and malformed fixture, correctly fails malformed source. Full repository clone still unavailable due to DNS; full Workspace and isolated C/C++ live acceptance remain pending. No new feature, policy, package or database changes.
+
+Owner services were stopped before failed batch, so from repository root:
+    git pull --ff-only origin main &&
+    bash tools/test_studio_batch.sh --full &&
+    python3 -B tools/service_manager.py start &&
+    python3 -B tools/service_manager.py status
+
+Expected 28 runtime and four Terminal live checks PASS, final CLEAR, all three services READY. Do not bypass failing checks. Future Python edits must pass syntax and relevant unit tests before publishing; avoid unchecked generated edits. Owner managed stop now verified, restart after compiled batch pending.
