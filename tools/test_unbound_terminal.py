@@ -47,6 +47,32 @@ class TerminalTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 u.project_payload(root/'helper.h','')
 
+    @patch('unbound_terminal.os.geteuid', return_value=1000)
+    @patch('unbound_terminal.runner_path', return_value='/fixed/runner')
+    @patch('unbound_terminal.os.execv')
+    def test_interactive_dispatch(self, execute, runner, uid):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/'main.py').write_text('print(input())')
+            (root/'helper.py').write_text('x=48')
+            def check(binary, args):
+                self.assertEqual(binary, '/fixed/runner')
+                self.assertEqual(args[:2], [binary, '--trusted-interactive-fd'])
+                fd = int(args[2])
+                self.assertTrue(os.get_inheritable(fd))
+                self.assertEqual(os.fstat(fd).st_nlink, 0)
+                b = json.loads(os.read(fd, 65536))
+                self.assertEqual(b['entry'], 'main.py')
+                self.assertEqual(b['input'], '')
+                self.assertEqual(len(b['files']), 2)
+            execute.side_effect = check
+            self.assertEqual(u.main(['interactive','--trusted',str(root/'main.py')]), 0)
+            execute.assert_called_once()
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(u.main(['interactive','--trusted',str(root/'main.c')]), 1)
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                u.main(['interactive',str(root/'main.py')])
+
     def test_file_limits(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)/'file'

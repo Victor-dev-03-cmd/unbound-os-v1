@@ -1,11 +1,52 @@
 #!/usr/bin/env python3
-"""Four sequential CLI checks using an already-built trusted runner."""
+"""Six sequential CLI checks using an already-built trusted runner."""
 import json
 import os
 from pathlib import Path
 import subprocess
+import select
+import time
 import sys
 import tempfile
+
+
+def interactive_check(command, entry, answer):
+    # Do not feed stdin until the real program prompt has arrived.
+    with subprocess.Popen(command+['interactive','--trusted',str(entry)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
+        try:
+            prefix = bytearray()
+            deadline = time.monotonic() + 15
+            while not prefix.endswith(b'Number? '):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not select.select([p.stdout], [], [], remaining)[0]:
+                    raise ValueError('interactive prompt did not arrive before input')
+                chunk = os.read(p.stdout.fileno(), 4096)
+                if not chunk or len(prefix)+len(chunk)>16384:
+                    raise ValueError('interactive prompt missing or output exceeded limit')
+                prefix.extend(chunk)
+            if prefix != b'Number? ':
+                raise ValueError('unexpected interactive prompt')
+            if answer is not None:
+                p.stdin.write(answer)
+                p.stdin.flush()
+            p.stdin.close()
+            p.stdin = None
+            out, err = p.communicate(timeout=85)
+            if answer is not None:
+                ok = p.returncode == 0 and out == b'55\n' and b'[UNBOUND] PASS | service inactive verified: true' in err
+            else:
+                ok = p.returncode == 1 and not out and b'EOFError' in err and b'[UNBOUND] ERROR | service inactive verified: true' in err
+            if not ok:
+                raise ValueError('interactive result not verified: '+repr(err[:300]))
+        except BaseException:
+            if p.poll() is None:
+                p.terminate()
+                try:
+                    p.communicate(timeout=85)
+                except subprocess.TimeoutExpired:
+                    p.kill()
+                    p.communicate()
+            raise
 
 
 def main(binary):
@@ -40,10 +81,15 @@ def main(binary):
             if r.returncode != 1 or r.stdout or 'EOFError' not in r.stderr or '[UNBOUND] ERROR | service inactive verified: true' not in r.stderr:
                 raise ValueError('terminal missing-input check failed: '+repr(r.stderr[:300]))
             print('terminal missing-input PASS', flush=True)
+            main_file.write_text('from helper import x\nprint(x + int(input("Number? ")))\n', encoding='utf-8')
+            interactive_check(command, main_file, b'7\n')
+            print('terminal interactive prompt/input PASS', flush=True)
+            interactive_check(command, main_file, None)
+            print('terminal interactive EOF PASS', flush=True)
         except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired) as exc:
             print('Terminal acceptance stopped: '+str(exc), file=sys.stderr)
             return 1
-    print('Terminal acceptance: 4/4 PASS', flush=True)
+    print('Terminal acceptance: 6/6 PASS', flush=True)
     return 0
 
 

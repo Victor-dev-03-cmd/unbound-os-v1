@@ -124,7 +124,7 @@ def main():
             return 1
         try:
             binary.chmod(0o700)
-            return subprocess.run([sys.executable, '-B', str(root.parent/'tools'/'terminal_acceptance.py'), str(binary)], check=False, timeout=420).returncode
+            return subprocess.run([sys.executable, '-B', str(root.parent/'tools'/'terminal_acceptance.py'), str(binary)], check=False, timeout=720).returncode
         except (OSError, subprocess.SubprocessError) as exc:
             print(f'Terminal acceptance interrupted: {type(exc).__name__}', file=sys.stderr)
             return 1
