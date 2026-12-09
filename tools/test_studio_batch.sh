@@ -19,6 +19,8 @@ step 'Acceptance harness unit tests'
 (cd "$root/runtime" && python3 -B -m unittest test_acceptance test_memory_retry)
 step 'Native Terminal unit tests'
 (cd "$root/tools" && python3 -B -m unittest test_unbound_terminal)
+step 'Service Manager unit tests'
+(cd "$root/tools" && python3 -B -m unittest test_service_manager)
 step 'Workspace Go tests'
 (cd "$root/workspace" && go test -count=1 ./...)
 if [[ "$mode" == --full ]]; then
