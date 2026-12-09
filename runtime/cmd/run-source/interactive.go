@@ -21,6 +21,15 @@ const interactiveAdapter = "python-interactive"
 const interactiveRuntime = "--property=RuntimeMaxSec=60s"
 const interactiveTimeout = 67*time.Second
 
+func interactiveMode(entry string)string{
+ switch projectbundle.Adapter(entry){
+ case "python-project":return interactiveAdapter
+ case "c-project":return "c-interactive"
+ case "cpp-project":return "cpp-interactive"
+ };return ""
+}
+func isInteractive(lang string)bool{return lang==interactiveAdapter||lang=="c-interactive"||lang=="cpp-interactive"}
+
 // The CLI passes an anonymous private regular file, not the user's input stream.
 // Close this descriptor before any child process is started.
 func readInteractiveBundle(arg string)(projectbundle.Bundle,error){
@@ -32,7 +41,7 @@ func readInteractiveBundle(arg string)(projectbundle.Bundle,error){
  f:=os.NewFile(uintptr(fd),"interactive-bundle");defer f.Close()
  if _,err=f.Seek(0,io.SeekStart);err!=nil{return empty,err}
  b,err:=projectbundle.Decode(f);if err!=nil{return empty,err}
- if projectbundle.Adapter(b.Entry)!="python-project"||b.Input!=""{return empty,errors.New("interactive mode requires a Python project without staged input")}
+ if interactiveMode(b.Entry)==""||b.Input!=""{return empty,errors.New("interactive mode requires a supported project without staged input")}
  return b,nil
 }
 
@@ -103,7 +112,7 @@ func runInteractiveCommand(ctx context.Context,cmd *exec.Cmd,input *os.File,stdo
 func interactiveMain(fd string)int{
  b,err:=readInteractiveBundle(fd);if err!=nil{fmt.Fprintln(os.Stderr,"CHECK:",err);return 2}
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM,syscall.SIGHUP);defer stop()
- r:=executeStagedContext(ctx,interactiveAdapter,func(dir string)error{return stagePythonProject(dir,b)},true)
+ r:=executeStagedContext(ctx,interactiveMode(b.Entry),func(dir string)error{return stageProject(dir,b)},true)
  fmt.Fprintf(os.Stderr,"\n[UNBOUND] %s | service inactive verified: %t\n",r.Status,r.StopVerified)
  if r.Detail!=""{fmt.Fprintln(os.Stderr,r.Detail)}
  if r.Status=="PASS"&&r.StopVerified{return 0};return 1

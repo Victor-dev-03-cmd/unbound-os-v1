@@ -103,8 +103,6 @@ def invoke(binary, args, payload=None):
 
 
 def interactive_exec(binary, entry):
-    if Path(entry).suffix != '.py':
-        raise ValueError('interactive pilot supports Python projects only')
     payload = project_payload(entry, '').encode('utf-8')
     # Anonymous temporary file disappears when the runner closes the descriptor.
     with tempfile.TemporaryFile(mode='w+b', dir='/tmp') as manifest:
@@ -127,7 +125,7 @@ def main(argv=None):
     project = sub.add_parser('project', help='run flat Python, C or C++ project; compiled mode links all selected-language sources')
     project.add_argument('--trusted', action='store_true', required=True)
     project.add_argument('entry')
-    live = sub.add_parser('interactive', help='trusted Python project with live line input/output, not a PTY')
+    live = sub.add_parser('interactive', help='trusted Python, C or C++ project with live line input/output, not a PTY')
     live.add_argument('--trusted', action='store_true', required=True)
     live.add_argument('entry')
     inputs = project.add_mutually_exclusive_group()
@@ -138,7 +136,7 @@ def main(argv=None):
         for ext, adapter in ADAPTERS.items():
             print(ext, adapter)
         print('python-project, c-project, cpp-project: flat source projects with pre-supplied input')
-        print('interactive: Python project with live line input/output')
+        print('interactive: Python, C and C++ projects with live line input/output')
         return 0
     if os.geteuid() == 0:
         print('Run as a normal desktop user, never root.', file=sys.stderr)

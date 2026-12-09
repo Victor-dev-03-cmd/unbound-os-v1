@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Six sequential CLI checks using an already-built trusted runner."""
+"""Ten sequential CLI checks using an already-built trusted runner."""
 import json
 import os
 from pathlib import Path
@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 
-def interactive_check(command, entry, answer):
+def interactive_check(command, entry, answer, eof_marker=b'EOFError'):
     # Do not feed stdin until the real program prompt has arrived.
     with subprocess.Popen(command+['interactive','--trusted',str(entry)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
         try:
@@ -35,7 +35,7 @@ def interactive_check(command, entry, answer):
             if answer is not None:
                 ok = p.returncode == 0 and out == b'55\n' and b'[UNBOUND] PASS | service inactive verified: true' in err
             else:
-                ok = p.returncode == 1 and not out and b'EOFError' in err and b'[UNBOUND] ERROR | service inactive verified: true' in err
+                ok = p.returncode == 1 and not out and eof_marker in err and b'[UNBOUND] ERROR | service inactive verified: true' in err
             if not ok:
                 raise ValueError('interactive result not verified: '+repr(err[:300]))
         except BaseException:
@@ -86,10 +86,19 @@ def main(binary):
             print('terminal interactive prompt/input PASS', flush=True)
             interactive_check(command, main_file, None)
             print('terminal interactive EOF PASS', flush=True)
+            for ext in ('c', 'cpp'):
+                entry = root/('main.'+ext)
+                entry.write_text('#include <stdio.h>\n#include "helper.h"\nint main(void){int n;printf("Number? ");fflush(stdout);if(scanf("%d",&n)!=1){fputs("INPUT_EOF\\n",stderr);return 1;}printf("%d\\n",value()+n);return 0;}\n', encoding='utf-8')
+                (root/('helper.'+ext)).write_text('#include "helper.h"\nint value(void){return 48;}\n', encoding='utf-8')
+                (root/'helper.h').write_text('int value(void);\n', encoding='utf-8')
+                interactive_check(command, entry, b'7\n')
+                print('terminal '+ext+' interactive prompt/input PASS', flush=True)
+                interactive_check(command, entry, None, b'INPUT_EOF')
+                print('terminal '+ext+' interactive EOF PASS', flush=True)
         except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired) as exc:
             print('Terminal acceptance stopped: '+str(exc), file=sys.stderr)
             return 1
-    print('Terminal acceptance: 6/6 PASS', flush=True)
+    print('Terminal acceptance: 10/10 PASS', flush=True)
     return 0
 
 

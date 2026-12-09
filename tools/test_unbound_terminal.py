@@ -69,9 +69,30 @@ class TerminalTests(unittest.TestCase):
             self.assertEqual(u.main(['interactive','--trusted',str(root/'main.py')]), 0)
             execute.assert_called_once()
             with contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(u.main(['interactive','--trusted',str(root/'main.c')]), 1)
+                self.assertEqual(u.main(['interactive','--trusted',str(root/'main.h')]), 1)
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 u.main(['interactive',str(root/'main.py')])
+
+    @patch('unbound_terminal.os.geteuid', return_value=1000)
+    @patch('unbound_terminal.runner_path', return_value='/fixed/runner')
+    @patch('unbound_terminal.os.execv')
+    def test_interactive_compiled_dispatch(self, execute, runner, uid):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for ext in ('c', 'cpp'):
+                (root/('main.'+ext)).write_text('main')
+                (root/('helper.'+ext)).write_text('helper')
+            (root/'helper.h').write_text('header')
+            def check(binary, args):
+                self.assertEqual(args[:2], [binary, '--trusted-interactive-fd'])
+                b = json.loads(os.read(int(args[2]), 65536))
+                ext = Path(b['entry']).suffix
+                self.assertEqual(b['input'], '')
+                self.assertEqual([f['name'] for f in b['files']], ['helper'+ext, 'helper.h', 'main'+ext])
+            execute.side_effect = check
+            for ext in ('c', 'cpp'):
+                self.assertEqual(u.main(['interactive','--trusted',str(root/('main.'+ext))]), 0)
+            self.assertEqual(execute.call_count, 2)
 
     def test_file_limits(self):
         with tempfile.TemporaryDirectory() as d:

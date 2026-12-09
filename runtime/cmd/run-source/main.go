@@ -71,13 +71,13 @@ func readSource(r io.Reader) ([]byte,error) {
 // Resource estimates are provisional. The Rust compiler gets a larger bounded
 // budget; all other adapters retain their existing limits.
 func budgetKiB(lang string) uint64 { if lang=="java" {return javaBudgetKiB()};if lang=="go" {return goBudgetKiB()};if lang=="rust" {return 512*1024};return 128*1024 }
-func wrapperTimeout(lang string) time.Duration { if lang==interactiveAdapter{return interactiveTimeout}; if lang=="java" {return javaTimeout()};if lang=="go" {return goTimeout()};if lang=="rust" {return 22*time.Second};return 12*time.Second }
+func wrapperTimeout(lang string) time.Duration { if isInteractive(lang){return interactiveTimeout}; if lang=="java" {return javaTimeout()};if lang=="go" {return goTimeout()};if lang=="rust" {return 22*time.Second};return 12*time.Second }
 func arguments(unit,dir,lang string, ids []string) []string {
  return argumentsForTool(unit,dir,lang,ids,adapterTool(lang))
 }
 func argumentsForTool(unit,dir,lang string, ids []string, tool string) []string {
  a:=[]string{"--user","--wait","--pipe","--quiet","--service-type=exec","--expand-environment=no","--unit="+unit,"--property=MemoryMax=128M","--property=MemorySwapMax=0","--property=TasksMax=32","--property=CPUQuota=100%","--property=RuntimeMaxSec=5s","--property=TimeoutStopSec=1s","--property=KillMode=control-group","--property=LimitCORE=0","--property=LimitFSIZE=8M","--","/usr/bin/bwrap","--unshare-user","--disable-userns","--unshare-pid","--unshare-net","--unshare-ipc","--unshare-uts","--die-with-parent","--new-session","--cap-drop","ALL","--ro-bind","/usr","/usr","--ro-bind","/lib","/lib","--ro-bind-try","/lib64","/lib64","--proc","/proc","--dev","/dev","--size","8388608","--tmpfs","/tmp","--dir","/home","--ro-bind",dir,"/source","--remount-ro","/","--chdir","/tmp","--clearenv","--setenv","PATH","/usr/bin","--setenv","HOME","/tmp","--setenv","TMPDIR","/tmp","--","/usr/bin/python3","-I","-S","-c",verify}
- if lang==interactiveAdapter{for i,v:=range a{if v=="--property=RuntimeMaxSec=5s"{a[i]=interactiveRuntime}}}
+ if isInteractive(lang){for i,v:=range a{if v=="--property=RuntimeMaxSec=5s"{a[i]=interactiveRuntime}}}
  if lang=="rust" {
   for i,v:=range a {switch v {
    case "--property=MemoryMax=128M": a[i]="--property=MemoryMax=512M"
@@ -101,8 +101,8 @@ func installed(path string)bool{info,e:=os.Stat(path);return e==nil&&info.Mode()
 func control(args ...string)(string,error){ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel();cmd:=exec.CommandContext(ctx,"/usr/bin/systemctl",append([]string{"--user"},args...)...);cmd.WaitDelay=time.Second;out:=capture{cancel:cancel};cmd.Stdout=&out;cmd.Stderr=io.Discard;e:=cmd.Run();if out.overflow{return "",errors.New("control output exceeded limit")};return out.text(),e}
 func inactive(s string)bool{fields:=map[string]string{};for _,line:=range strings.Split(s,"\n"){k,v,ok:=strings.Cut(line,"=");if ok{fields[k]=v}};return fields["ActiveState"]=="inactive"&&fields["MainPID"]=="0"&&fields["ControlPID"]=="0"&&(fields["LoadState"]=="not-found"||fields["LoadState"]=="loaded")}
 func adapterTool(lang string) string {
- if lang=="c-project"{return "/usr/bin/gcc"}
- if lang=="cpp-project"{return "/usr/bin/g++"}
+ if lang=="c-project"||lang=="c-interactive"{return "/usr/bin/gcc"}
+ if lang=="cpp-project"||lang=="cpp-interactive"{return "/usr/bin/g++"}
  if lang=="python-project"||lang==interactiveAdapter{return "/usr/bin/python3"}
  if lang=="php" {return phpTool()}
  if lang=="java" {return javaTool()}
@@ -117,7 +117,7 @@ func executeStaged(lang string,stage func(string)error) report {
  return executeStagedContext(context.Background(),lang,stage,false)
 }
 func executeStagedContext(parent context.Context,lang string,stage func(string)error,interactive bool) report {
- if interactive!=(lang==interactiveAdapter){return blocked("interactive adapter requires interactive mode")}
+ if interactive!=(isInteractive(lang)){return blocked("interactive adapter requires interactive mode")}
  if os.Geteuid()==0{return blocked("run as a normal desktop user, never root")}
  tool:=adapterTool(lang)
  if lang=="java" && !javaReady(tool){return blocked("required OpenJDK 21 or 17 compiler, runtime or configuration missing")}
@@ -151,7 +151,7 @@ func main(){
   r:=inspectLocalPending();enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ")
   if enc.Encode(r)!=nil || r.Status!="CLEAR"{os.Exit(1)};return
  }
- if len(os.Args)!=3||os.Args[1]!="--trusted"||os.Args[2]==interactiveAdapter||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --inspect-pending OR run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp|rust|go|java|php < trusted-source-file OR --trusted python-project|c-project|cpp-project < project.json; interactive mode via unbound_terminal.py interactive");os.Exit(2)}
+ if len(os.Args)!=3||os.Args[1]!="--trusted"||isInteractive(os.Args[2])||adapterTool(os.Args[2])==""{fmt.Fprintln(os.Stderr,"Usage: run-source --inspect-pending OR run-source --trusted python|quickjs|tcc|esbuild|typescript|sql|cpp|rust|go|java|php < trusted-source-file OR --trusted python-project|c-project|cpp-project < project.json; interactive mode via unbound_terminal.py interactive");os.Exit(2)}
  var r report
  if os.Args[2]=="python-project"||os.Args[2]=="c-project"||os.Args[2]=="cpp-project"{
   bundle,e:=projectbundle.Decode(os.Stdin);if e!=nil{fmt.Fprintln(os.Stderr,e);os.Exit(2)}
